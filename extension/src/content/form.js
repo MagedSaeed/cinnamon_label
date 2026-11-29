@@ -66,9 +66,7 @@
   font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Noto Sans Arabic","Segoe UI","Arial",serif}
 .tbar{display:flex; align-items:center; gap:8px; margin-top:8px}
 .ffoot{display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line)}
-.delbtn{margin-left:auto; flex:none}
 .nextbtn{margin-left:auto; flex:none}
-.delbtn + .nextbtn{margin-left:0}
 .tbar:empty{display:none}
 .keyhint{margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.6}
 .keyhint kbd{padding:0 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; background:var(--surface); color:var(--muted); font:inherit; font-size:11px}
@@ -82,6 +80,8 @@
 .rb svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .rb:hover{border-color:var(--cinnamon); color:var(--cinnamon)}
 .rb[aria-pressed="true"]{background:var(--cinnamon); border-color:var(--cinnamon); color:#fff}
+.rb.rdel{color:var(--err); border-color:#efc7c2}
+.rb.rdel:hover{background:#fdf3f2; border-color:var(--err); color:var(--err)}
 .unsup{color:var(--muted); font-size:12.5px; padding-top:5px}
 .chip{white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis}
 /* A narrow side panel: each question's label goes above its answers, which then get the full width. */
@@ -203,17 +203,28 @@
       });
       // Loop sits in a rail under the card's play button (same column), whether or
       // not the transcript is showing yet (so you can listen before choosing gender and dialect).
+      // The rail also holds Delete (below Loop): a segment-level action, away from Next segment.
       const tc = this.nodes.find((n) => n.rctl);
-      this.el.classList.toggle("hasrail", !!tc);
-      if (tc) {
+      const canDelete = !!(this.extras.onDelete && !readOnly);
+      this.el.classList.toggle("hasrail", !!tc || canDelete);
+      if (tc || canDelete) {
         const rail = el("div", "rail");
-        rail.append(...tc.rctl.childNodes);
+        if (tc) rail.append(...tc.rctl.childNodes);
+        if (canDelete) {
+          const del = el("button", "rb rdel");
+          del.type = "button";
+          del.title = "Delete this segment (Undo brings it back)";
+          del.setAttribute("aria-label", "Delete this segment");
+          del.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`;
+          CL.on(del, "click", () => this.extras.onDelete && this.extras.onDelete());
+          rail.append(del);
+        }
         this.el.prepend(rail);
       }
       this.nodes.push({ root: wrap, update: () => groups.forEach((g) => (g.hidden = [...g.children].every((c) => c.hidden))) });
       // A last row of its own: Replay segment (while the transcript box, which has its own, is hidden)
       // and Next segment at the right. Always in the same place, after every question.
-      if (this.extras.onNext || this.extras.onReplay || this.extras.onDelete) {
+      if (this.extras.onNext || this.extras.onReplay) {
         const foot = el("div", "ffoot");
         let rep = null;
         if (this.extras.onReplay) {
@@ -223,14 +234,6 @@
           rep.innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>Replay segment`;
           CL.on(rep, "click", () => this.extras.onReplay && this.extras.onReplay());
           foot.append(rep);
-        }
-        if (this.extras.onDelete && !readOnly) {
-          const del = el("button", "btn danger delbtn");
-          del.type = "button";
-          del.title = "Delete this segment (Undo brings it back)";
-          del.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete`;
-          CL.on(del, "click", () => this.extras.onDelete && this.extras.onDelete());
-          foot.append(del);
         }
         if (this.extras.onNext) {
           const next = el("button", "btn nextbtn");
