@@ -16,6 +16,9 @@
 .ph h2{margin:0; font-size:14px; font-weight:650}
 .ph .count{color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
 .ph{align-items:center}
+.ph{flex-wrap:wrap; row-gap:6px}
+.ph h2{white-space:nowrap}
+.ph .sum{white-space:nowrap}
 .ph .sum{margin-left:auto; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
 /* "Set default": the open segment's dialect answers become every new segment's starting answers */
 .ph #setDef{flex:none}
@@ -72,7 +75,9 @@
   background:#7d8594; color:#fff; font-size:12.5px; font-weight:650}
 .card.open .ch .n{background:var(--cinnamon)}
 .ch .t{font-weight:600; color:var(--ink)}
-.ch .t span{font-weight:400; color:var(--muted); margin-left:8px}
+.ch .t{min-width:0}
+.ch .t .rg{font-weight:600; white-space:nowrap}
+.ch .t span{display:inline-block; font-weight:400; color:var(--muted); margin-left:4px; white-space:nowrap}
 .ch .chev{width:16px; height:16px; color:var(--muted); transition:transform .15s}
 .card.open .ch .chev{transform:rotate(180deg)}
 .ch .sub{grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:4px; margin-top:2px}
@@ -167,6 +172,9 @@
 /* segment toolbar (above the waveform) */
 .segbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0}
 .segbar .sep{width:1px; height:22px; background:var(--line); margin:0 4px}
+/* clusters that wrap as a whole (time fields; segment actions); gone when all their parts are hidden */
+.segbar .cl{display:inline-flex; align-items:center; gap:8px; flex:none}
+.segbar .cl:not(:has(> :not([hidden]))){display:none}
 .segbar .who{display:inline-flex; align-items:center; gap:4px; padding:3px 4px 3px 10px; border-radius:999px; background:var(--cinnamon-soft);
   font-weight:650; color:var(--cinnamon); white-space:nowrap}
 .segbar .who button{width:20px; height:20px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:none; color:var(--cinnamon)}
@@ -259,15 +267,15 @@
       <button class="icon" id="aCancel" title="Cancel (Esc)" aria-label="Cancel adding a segment" hidden>${I.x}</button>
       <span class="sep" aria-hidden="true"></span>
       <span class="hint" id="bHint">Select a segment to edit it.</span>
-      <span class="who" id="bWho" hidden><span id="bWhoTxt"></span><button id="aUnsel" title="Unselect (Esc)" aria-label="Unselect this segment">${I.x}</button></span>
+      <span class="cl tcl"><span class="who" id="bWho" hidden><span id="bWhoTxt"></span><button id="aUnsel" title="Unselect (Esc)" aria-label="Unselect this segment">${I.x}</button></span>
       <span class="tgrp" id="gStart" hidden><button class="nudge" data-edge="start" data-dir="-1" title="Start 0.05 s earlier (Shift: 0.25 s)" aria-label="Start earlier">−</button><input class="tf" id="dStart" spellcheck="false" autocomplete="off" aria-label="Segment start" title="Start (e.g. 12.5 or 0:12.500), Enter to apply"><button class="nudge" data-edge="start" data-dir="1" title="Start 0.05 s later (Shift: 0.25 s)" aria-label="Start later">+</button></span>
       <span class="dash" id="bDash" hidden>–</span>
       <span class="tgrp" id="gEnd" hidden><button class="nudge" data-edge="end" data-dir="-1" title="End 0.05 s earlier (Shift: 0.25 s)" aria-label="End earlier">−</button><input class="tf" id="dEnd" spellcheck="false" autocomplete="off" aria-label="Segment end" title="End (e.g. 14 or 0:14.000), Enter to apply"><button class="nudge" data-edge="end" data-dir="1" title="End 0.05 s later (Shift: 0.25 s)" aria-label="End later">+</button></span>
-      <span class="dur" id="dDur" hidden></span>
-      <button class="btn" id="aPlay" title="Play this segment" hidden>${I.play}Play</button>
-      <button class="btn" id="aSplit" title="Split this segment at the playhead" hidden>${I.split}Split at playhead</button>
-      <button class="btn" id="aMerge" title="Join this segment with the next one" hidden>${I.merge}Merge with next</button>
-      <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" hidden>${I.del}Delete</button>
+      <span class="dur" id="dDur" hidden></span></span>
+      <span class="cl acl"><button class="btn" id="aPlay" title="Play this segment" aria-label="Play this segment" hidden>${I.play}<span class="bl">Play</span></button>
+      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split at playhead</span></button>
+      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge with next</span></button>
+      <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" aria-label="Delete" hidden>${I.del}<span class="bl">Delete</span></button></span>
       <span class="sep" aria-hidden="true"></span>
       <button class="icon" id="undo" title="Undo" aria-label="Undo">${I.undo}</button>
       <button class="icon" id="redo" title="Redo" aria-label="Redo">${I.redo}</button>`;
@@ -1001,10 +1009,12 @@
           if (list.children[i] !== c.root) list.insertBefore(c.root, list.children[i] || null);
           c.n.textContent = String(i + 1);
           c.t.innerHTML = "";
-          c.t.append(`${U.fmtClock(x.start)} – ${U.fmtClock(x.end)}`);
+          const rg = document.createElement("b");
+          rg.className = "rg";
+          rg.textContent = `${U.fmtClock(x.start)} – ${U.fmtClock(x.end)}`;
           const d = document.createElement("span");
           d.textContent = fmtDur(x.end - x.start);
-          c.t.append(d);
+          c.t.append(rg, " ", d);
           c.pill.hidden = !form;
           c.pill.className = "pill " + (miss[i].length ? "need" : "ok");
           c.pill.textContent = miss[i].length ? `${miss[i].length} still needed` : "✓ Complete";

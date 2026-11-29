@@ -25,14 +25,17 @@
   position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; background:var(--panel);
   color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
   border-left:1px solid var(--line);
+  container:app / inline-size; /* layout follows the editor's own width, not the window's */
 }
 .bar{display:flex; align-items:center; gap:14px; padding:8px 14px; border-bottom:1px solid var(--line); min-height:44px}
-.brand{display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:.01em}
+.brand{display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:.01em; white-space:nowrap; flex:none}
 .brand img{border-radius:5px; display:block}
-.task{color:var(--muted); font-variant-numeric:tabular-nums}
+.task{color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.bar .ghost{white-space:nowrap; flex:none}
 .spacer{flex:1}
 .net{display:flex; align-items:center; gap:10px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:0}
-.net .txt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.net .txt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.bar{min-width:0; overflow:hidden}
 .net .meter{width:120px; height:4px; background:var(--line); border-radius:2px; overflow:hidden; flex:none}
 .net .meter b{display:block; height:100%; width:0; background:var(--cinnamon); transition:width .25s linear}
 .net.ok .txt{color:var(--ok)} .net.warn .txt{color:var(--warn)} .net.err .txt{color:var(--err)}
@@ -55,7 +58,7 @@ video:not([data-ready]){visibility:hidden}
   border:1px solid #f0d48a; color:#6b4e00; font-size:12.5px; font-weight:500}
 .streamnote svg{width:14px; height:14px; flex:none; fill:none; stroke:#b7791f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .side{border-left:1px solid var(--line); background:var(--surface); padding:18px; overflow:auto}
-.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0}
+.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0; container:side / inline-size}
 /* Space under the last card when scrolled to the end (a scrolling flex column drops its bottom padding). */
 .side > *{flex-shrink:0} /* full height, so the side panel scrolls rather than squeezing it */
 .side::after{content:""; flex:0 0 24px}
@@ -112,6 +115,22 @@ video:not([data-ready]){visibility:hidden}
 .speed select{font:inherit; border:1px solid var(--line); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink)}
 .speed input{width:56px; font:inherit; border:1px solid var(--cinnamon); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink); outline:none; box-shadow:0 0 0 3px var(--cinnamon-soft)}
 @media (prefers-reduced-motion:reduce){ .net .meter b{transition:none} }
+
+/* ---- smaller editors ---- */
+/* The segment toolbar gets a row of its own under play / speed / zoom, so it never mixes with them
+   and doesn't jump when a segment is selected. */
+@container app (max-width:1600px){ .transport .segbar{order:5; flex:1 1 100%} .transport .zone{margin-left:auto} }
+/* The form needs the room more than the video does. */
+@container app (max-width:1100px){ .body{grid-template-columns:minmax(0,1fr) minmax(360px,1.25fr)} .side{padding:14px 14px 0} }
+/* Segment actions as icons (their names stay in the tooltips). */
+@container app (max-width:1250px){ .segbar .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:760px){ .bar{gap:10px; padding:8px 10px} .ahead{display:none} .transport{padding:8px 10px} .lanes{padding:4px 10px 10px} .speed .sl{display:none} }
+/* Very narrow: the video on top, the form below it at full width. */
+@container app (max-width:640px){
+  .body{grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(120px,32%) minmax(0,1fr)}
+  .side{border-left:0; border-top:1px solid var(--line)}
+  .brand span{display:none}
+}
 `;
 
   const PILL_CSS = `
@@ -162,7 +181,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     const app = el(`
       <div class="app">
         <header class="bar">
-          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}">Cinnamon Label</div>
+          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}"><span>Cinnamon Label</span></div>
           <div class="task" id="task"></div>
           <div class="spacer"></div>
           <span class="sync" id="sync" aria-live="polite"></span>
@@ -185,7 +204,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
           <div class="zoom" id="zoomBox" title="Close-up width. Ctrl + mouse wheel on the lane also zooms; the wheel scrolls.">
             <button id="zoomOut" aria-label="Show more time">−</button><input id="zoomTxt" value="15 s" spellcheck="false" autocomplete="off" inputmode="decimal" aria-label="Seconds shown in the detail lane" title="Type a width, e.g. 8 or 1:30, then press Enter"><button id="zoomIn" aria-label="Show less time">+</button>
           </div>
-          <label class="speed">Speed
+          <label class="speed"><span class="sl">Speed</span>
             <select id="rate" aria-label="Playback speed">
               <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
               <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
