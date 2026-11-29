@@ -860,13 +860,15 @@
       await store.apply(r.plan, { select: g.id });
       flash("Merged; transcripts joined.");
     });
-    CL.on($("aDel"), "click", async () => {
+    // Delete the open segment (toolbar button, or the card's own). Undo brings it back.
+    const deleteSel = async () => {
       const g = sel();
-      if (!g) return;
+      if (!g || !editable()) return;
       const n = store.segments.findIndex((x) => x.id === g.id) + 1;
       await store.apply(S.remove(base(), g.id));
       flash(`Segment ${n} deleted. Undo brings it back.`);
-    });
+    };
+    CL.on($("aDel"), "click", deleteSel);
     CL.on($("undo"), "click", async () => {
       await store.flush();
       await CL.page("undo");
@@ -1019,7 +1021,7 @@
               items: f.segment,
               notes: $("segNotes"),
               onChange: (name, v, o) => store && store.selected && store.setField(store.selected, name, v, o),
-              extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onBlur: () => store && store.flushTexts() },
+              extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onDelete: () => deleteSel().catch(CL.warn), onBlur: () => store && store.flushTexts() },
             })
           : null;
         api.render();
