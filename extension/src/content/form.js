@@ -65,8 +65,7 @@
   border:1px solid var(--line); border-radius:8px; font-size:22px; line-height:1.85;
   font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Noto Sans Arabic","Segoe UI","Arial",serif}
 .tbar{display:flex; align-items:center; gap:8px; margin-top:8px}
-.withnext{display:flex; align-items:flex-start; gap:10px}
-.withnext > .chips{flex:1 1 auto; min-width:0}
+.ffoot{display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line)}
 .nextbtn{margin-left:auto; flex:none}
 .tbar:empty{display:none}
 .keyhint{margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.6}
@@ -210,22 +209,33 @@
         this.el.prepend(rail);
       }
       this.nodes.push({ root: wrap, update: () => groups.forEach((g) => (g.hidden = [...g.children].every((c) => c.hidden))) });
-      // "Next segment" sits at the right of the last visible question, so it comes after every
-      // answer (or in the transcript card's bar if nothing follows the transcript).
-      if (this.extras.onNext) {
-        const next = el("button", "btn nextbtn");
-        next.type = "button";
-        next.innerHTML = `Next segment<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
-        CL.on(next, "click", () => this.extras.onNext && this.extras.onNext());
+      // A last row of its own: Replay segment (while the transcript box, which has its own, is hidden)
+      // and Next segment at the right. Always in the same place, after every question.
+      if (this.extras.onNext || this.extras.onReplay) {
+        const foot = el("div", "ffoot");
+        let rep = null;
+        if (this.extras.onReplay) {
+          rep = el("button", "btn");
+          rep.type = "button";
+          rep.title = "Play this segment again";
+          rep.innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>Replay segment`;
+          CL.on(rep, "click", () => this.extras.onReplay && this.extras.onReplay());
+          foot.append(rep);
+        }
+        if (this.extras.onNext) {
+          const next = el("button", "btn nextbtn");
+          next.type = "button";
+          next.title = "Open the next segment and play it";
+          next.innerHTML = `Next segment<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>`;
+          CL.on(next, "click", () => this.extras.onNext && this.extras.onNext());
+          foot.append(next);
+        }
+        this.el.appendChild(foot);
+        const tcard = this.nodes.find((n) => n.big);
         this.nodes.push({
-          root: next,
+          root: foot,
           update: () => {
-            const rows = [...wrap.querySelectorAll(".q, .tg, .tcard")].filter((r) => !r.hidden && !r.closest("[hidden]"));
-            const last = rows[rows.length - 1];
-            const slot = !last ? wrap : last.classList.contains("tcard") ? last.querySelector(".tbar") || last : last.querySelector(".ctl") || last;
-            if (next.parentElement !== slot) slot.appendChild(next);
-            wrap.querySelectorAll(".withnext").forEach((x) => x !== slot && x.classList.remove("withnext"));
-            slot.classList.add("withnext");
+            if (rep) rep.hidden = !!(tcard && !tcard.root.hidden); // the transcript box shows its own
           },
         });
       }
@@ -346,7 +356,7 @@
         CL.on(input, "blur", () => this.extras.onBlur && this.extras.onBlur());
         CL.onFieldKey(input, () => {}); // typed keys stay in the field (never reach Label Studio)
         root.append(input);
-        const bar = el("div", "tbar"); // holds Next segment when nothing follows the transcript
+        const bar = el("div", "tbar"); // Replay segment and the Loop switch, under the text
         root.append(bar);
         // While typing, Space types a space: these keys control playback from here.
         const [kA, kS, kD] = CL.STEP_KEYS || [];
