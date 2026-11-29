@@ -34,8 +34,11 @@
   };
   // The task id of each row in Label Studio's task list, copied onto the row as data-cl-task (the
   // list doesn't always show an ID column). Read from React's props; read-only.
+  // Also returns each visible task's status, from the list's own data (no request):
+  // { n, status: { id: "submitted" | "skipped" | "open" } }.
   function tagRows() {
     let n = 0;
+    const status = {};
     for (const row of document.querySelectorAll(".lsf-table-row")) {
       const fk = Object.keys(row).find((k) => k.startsWith("__reactFiber"));
       let f = fk ? row[fk] : null;
@@ -43,12 +46,15 @@
         const id = f.memoizedProps && f.memoizedProps.data && f.memoizedProps.data.id;
         if (typeof id === "number") {
           if (row.dataset.clTask !== String(id)) row.dataset.clTask = String(id);
+          const d = f.memoizedProps.data;
+          if (typeof d.total_annotations === "number")
+            status[id] = d.total_annotations > 0 ? "submitted" : d.cancelled_annotations > 0 ? "skipped" : "open";
           n++;
           break;
         }
       }
     }
-    return n;
+    return { n, status };
   }
 
   const isWaveformRequest = (url) => /[?&]lsref=1(&|$)/.test(url) && /\/data\/local-files\//.test(url);
@@ -201,6 +207,14 @@
     };
   }
 
+  // Every write names the task it was made for. If another task is open by the time it arrives
+  // (the user moved on while it waited), it is refused rather than applied to the wrong task.
+  function guardTask(expect) {
+    if (!expect || expect.taskId == null) return;
+    const t = window.Htx && window.Htx.task;
+    if (!t || t.id !== expect.taskId) throw new Error("A different task is open now, so this edit was not applied.");
+  }
+
   function guardWritable(a) {
     if (!a) throw new Error("No annotation is open.");
     if (a.readonly || (typeof a.isReadOnly === "function" && a.isReadOnly())) throw new Error("This annotation is read-only.");
@@ -222,7 +236,8 @@
   }
 
   // plan: { create: [{start,end, copyFrom?}], update: [{id,start,end}], remove: [id], fields?: [{id|createIndex, name, value}] }
-  function applyPlan(plan) {
+  function applyPlan(plan, expect) {
+    guardTask(expect);
     const a = ann();
     const tags = guardWritable(a);
     keepDraftsPaused();
@@ -283,7 +298,8 @@
     return { created, state: readSegments() };
   }
 
-  function setField({ id, name, value }) {
+  function setField({ id, name, value, expect }) {
+    guardTask(expect);
     const a = ann();
     const tags = guardWritable(a);
     const r = findRegion(a, tags, id);
@@ -293,7 +309,8 @@
   }
 
   // Whole-task field. value: array (choices) or string (text); empty clears it.
-  function setTaskField({ name, value }) {
+  function setTaskField({ name, value, expect }) {
+    guardTask(expect);
     const a = ann();
     guardWritable(a);
     const tag = a.names.get(name);
@@ -361,7 +378,9 @@
       const updated = /\/api\/annotations\/(\d+)\/?(?:\?|$)/.exec(url);
       if ((created && method === "POST") || (updated && (method === "PATCH" || method === "PUT"))) {
         const taskId = created ? Number(created[1]) : window.Htx && window.Htx.task ? window.Htx.task.id : null;
-        p.then((r) => r && r.ok && post({ op: "annotationSaved", taskId })).catch(() => {});
+        const body = init && typeof init.body === "string" ? init.body : "";
+        const skipped = /"was_cancelled"\s*:\s*true/.test(body);
+        p.then((r) => r && r.ok && post({ op: "annotationSaved", taskId, skipped })).catch(() => {});
       }
     } catch (_) {}
     return p;
@@ -424,7 +443,7 @@
         case "segments":
           return reply(m.id, true, readSegments());
         case "applyPlan":
-          return reply(m.id, true, applyPlan(m.args.plan));
+          return reply(m.id, true, applyPlan(m.args.plan, m.args.expect));
         case "setField":
           keepDraftsPaused(); // before the change, so no draft save is scheduled
           return reply(m.id, true, setField(m.args));

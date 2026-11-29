@@ -208,6 +208,10 @@
     optionalText: [/_other$/], // "other" free text next to a choice is optional...
     requiredText: [/skip_reason_other$/], // ...except the "other" skip reason
   };
+  // Answers that "Set default" saves and every new segment starts with: the dialect, the
+  // micro-dialect and code-switching (single choices only).
+  C.DEFAULTABLE = [/(^|_)country$/, /(^|_)micro_dialect$/, /(^|_)has_code_switch$/];
+  C.defaultFields = (items) => (items || []).filter((it) => it.kind === "choices" && !it.multiple && C.DEFAULTABLE.some((r) => r.test(it.name || "")));
   C.isRequired = function isRequired(item) {
     if (item.required) return true;
     const n = item.name || "";

@@ -42,7 +42,15 @@
     }
     if (m.op === "annotationSaved") {
       // The user's Submit/Update/Skip went through: the local copy is no longer needed.
-      if (m.taskId != null) CL.backup.remove(m.taskId);
+      if (m.taskId != null) {
+        CL.backup.remove(m.taskId);
+        // The popup's Saved videos list shows it right away (it refreshes from the server later).
+        chrome.storage.local.get({ clTaskStatus: {} }, (o) => {
+          const all = o.clTaskStatus || {};
+          all[m.taskId] = { ...(all[m.taskId] || {}), status: m.skipped ? "skipped" : "submitted", at: Date.now() };
+          chrome.storage.local.set({ clTaskStatus: all });
+        });
+      }
       return;
     }
     if (m.op !== "waveformWanted") return;
@@ -102,6 +110,7 @@
     makeStore() {
       if (this.store) this.store.destroy();
       this.store = new CL.SegmentStore({
+        taskId: this.taskId,
         onChange: (s) => {
           if (this.dead) return;
           ui.timeline.invalidate();
@@ -439,6 +448,8 @@
   }
 
   function setMode(mode) {
+    if (panel) panel.closeDialogs(); // a modal left open over a hidden editor would block the page
+    if (ui) ui.closeTips();
     CL.setMode(mode);
     if (mode === "native") {
       player && player.v.pause();
@@ -479,6 +490,16 @@
   function onKeyDown(e) {
     if (stopped || !ui) return;
     const t = target(e);
+    const pk = ui.visible && task ? CL.playKey(e) : null;
+    if (pk && (inOverlay(e) || !CL.isTypingTarget(t))) {
+      // works while typing in our fields too
+      if (pk === "toggle") {
+        if (!e.repeat) player.toggle();
+      } else player.seekBy(pk === "back" ? -2 : 2);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (inOverlay(e) && CL.isTypingTarget(t)) {
       const h = CL.fieldKeys.get(t);
       if (h) h(e);
@@ -489,16 +510,24 @@
     if (!ui.visible || !task) return;
     if (CL.isTypingTarget(t)) return; // typing in Label Studio's own fields (side panels)
     const onOurs = inOverlay(e) || t === document.body || t === document.documentElement;
+    // "?" opens the tips (not while typing; that case returned above).
+    if (e.key === "?" && !e.ctrlKey && !e.altKey && !e.metaKey && onOurs) {
+      ui.openTips();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
       let handled = true;
-      if (e.code === "Space") {
+      if ((panel.dialogOpen || ui.tipsOpen) && e.code !== "Escape") handled = false; // Space / arrows act on the dialog's buttons
+      else if (e.code === "Space") {
         if (!e.repeat) player.toggle();
         swallowSpaceUp = true;
       } else if (e.code === "ArrowLeft") player.seekBy(-5);
       else if (e.code === "ArrowRight") player.seekBy(5);
       else if (e.code === "Escape") {
-        // Esc: cancel "Add segment" if it's running, otherwise unselect the segment.
-        handled = panel.cancelMarking();
+        // Esc: close the tips, cancel "Add segment" if it's running, otherwise unselect the segment.
+        handled = ui.closeTips() || panel.cancelMarking();
         if (!handled && task && task.store && task.store.selected) {
           task.store.select(null);
           handled = true;
@@ -541,10 +570,20 @@
     const b = el && el.closest ? el.closest("button") : null;
     if (!b) return false;
     const text = (b.innerText || b.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-    return /^(submit|update|complete)\b/.test(text);
+    return /^(submit|update|complete|skip|accept|fix)\b/.test(text);
   };
   const storeDirty = () => !!(task && task.store && task.store.dirty);
+  let warnedError = null; // the failed-write message already shown at a Submit click
   function holdSubmitIfDirty(e) {
+    const st = task && task.store;
+    // A write that failed: say so once; a second click goes through (the user has been told).
+    if (st && !st.dirty && st.status === "error" && warnedError !== st.error) {
+      warnedError = st.error;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ui.toast(`An edit didn't reach Label Studio (${st.error}). Check the segment, then press the button again to continue.`);
+      return true;
+    }
     if (!storeDirty()) return false;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -596,6 +635,9 @@
     CL.onFail(() => {
       failedTaskId = task ? task.taskId : failedTaskId;
       try {
+        panel.closeDialogs();
+      } catch (_) {}
+      try {
         unparkNativeMedia();
       } catch (_) {}
       try {
@@ -644,19 +686,6 @@
     );
 
     timers.push(setInterval(CL.guard(poll), 500));
-    // Development: lets the background reload the extension when its files change (opt-in).
-    timers.push(
-      setInterval(() => {
-        if (!CL.alive()) return;
-        try {
-          chrome.runtime.sendMessage({ type: "CL_DEV_TICK", dirty: storeDirty() }, (r) => {
-            if (chrome.runtime.lastError) return;
-            const host = document.getElementById("cinnamon-label-root");
-            if (host) host.dataset.dev = JSON.stringify(r || null); // visible in DevTools; nothing reads it
-          });
-        } catch (_) {}
-      }, 1500)
-    );
     poll();
   }
 

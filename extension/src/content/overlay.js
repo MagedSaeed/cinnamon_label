@@ -25,14 +25,17 @@
   position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; background:var(--panel);
   color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
   border-left:1px solid var(--line);
+  container:app / inline-size; /* layout follows the editor's own width, not the window's */
 }
 .bar{display:flex; align-items:center; gap:14px; padding:8px 14px; border-bottom:1px solid var(--line); min-height:44px}
-.brand{display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:.01em}
+.brand{display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:.01em; white-space:nowrap; flex:none}
 .brand img{border-radius:5px; display:block}
-.task{color:var(--muted); font-variant-numeric:tabular-nums}
+.task{color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.bar .ghost{white-space:nowrap; flex:none}
 .spacer{flex:1}
 .net{display:flex; align-items:center; gap:10px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:0}
-.net .txt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.net .txt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.bar{min-width:0; overflow:hidden}
 .net .meter{width:120px; height:4px; background:var(--line); border-radius:2px; overflow:hidden; flex:none}
 .net .meter b{display:block; height:100%; width:0; background:var(--cinnamon); transition:width .25s linear}
 .net.ok .txt{color:var(--ok)} .net.warn .txt{color:var(--warn)} .net.err .txt{color:var(--err)}
@@ -55,7 +58,7 @@ video:not([data-ready]){visibility:hidden}
   border:1px solid #f0d48a; color:#6b4e00; font-size:12.5px; font-weight:500}
 .streamnote svg{width:14px; height:14px; flex:none; fill:none; stroke:#b7791f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .side{border-left:1px solid var(--line); background:var(--surface); padding:18px; overflow:auto}
-.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0}
+.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0; container:side / inline-size}
 /* Space under the last card when scrolled to the end (a scrolling flex column drops its bottom padding). */
 .side > *{flex-shrink:0} /* full height, so the side panel scrolls rather than squeezing it */
 .side::after{content:""; flex:0 0 24px}
@@ -112,6 +115,46 @@ video:not([data-ready]){visibility:hidden}
 .speed select{font:inherit; border:1px solid var(--line); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink)}
 .speed input{width:56px; font:inherit; border:1px solid var(--cinnamon); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink); outline:none; box-shadow:0 0 0 3px var(--cinnamon-soft)}
 @media (prefers-reduced-motion:reduce){ .net .meter b{transition:none} }
+/* Tips and shortcuts */
+.bar .tipsbtn{width:22px; height:22px; padding:0; display:grid; place-items:center; border-radius:50%; font-size:12px; font-weight:700; flex:none; margin-left:2px}
+.tips .about{margin:0 0 4px; font-size:13px; color:var(--muted)}
+.tips .about b{color:var(--ink)}
+.tips .ver{color:var(--faint); font-size:12px; font-weight:400; margin-left:6px}
+.tips{width:min(620px, calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
+  box-shadow:0 12px 40px rgba(29,33,41,.22); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+.tips::backdrop{background:rgba(29,33,41,.28)}
+.tips .tin{padding:18px 22px 20px}
+.tips .thd{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+.tips h3{flex:1; margin:0; font-size:16px; font-weight:650}
+.tips h4{margin:14px 0 6px; font-size:13px; font-weight:650; color:var(--cinnamon)}
+.tips .x{width:28px; height:28px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:18px; line-height:1}
+.tips .x:hover{background:var(--surface); color:var(--ink)}
+.tips dl{display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; margin:0; font-size:13px}
+.tips dt{white-space:nowrap}
+.tips dd{margin:0; color:var(--muted)}
+.tips kbd{display:inline-block; padding:0 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; line-height:1.6}
+.tips ul{margin:0; padding-left:18px; font-size:13px; color:var(--muted)}
+.tips li{margin:3px 0}
+
+/* ---- smaller editors ---- */
+/* The toolbar stays on one row as long as it can, getting more compact as the editor narrows
+   (sized for a selected segment, the widest case, so selecting never changes the layout):
+   >= 1500 px everything; below: no "Speed" word / duration (shown on the card), Play as an icon,
+   narrower time fields; below 1250 Split / Merge / Delete as icons (names in their tooltips);
+   below 1200 the segment tools get a row of their own (with labels again). */
+@container app (max-width:1500px){ .speed .sl, .segbar .dur{display:none} .tgrp .tf{width:82px} #aPlay .bl{display:none} #aPlay{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:1250px){ .segbar .acl .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:1200px){ .transport .segbar{order:5; flex:1 1 100%} .transport .zone{margin-left:auto} .segbar .acl .bl{display:inline} .segbar .acl .btn{padding-left:10px; padding-right:10px; gap:6px} .speed .sl{display:inline} }
+/* The form needs the room more than the video does. */
+@container app (max-width:1100px){ .body{grid-template-columns:minmax(0,1fr) minmax(360px,1.25fr)} .side{padding:14px 14px 0} }
+@container app (max-width:760px){ .segbar .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:760px){ .bar{gap:10px; padding:8px 10px} .ahead{display:none} .transport{padding:8px 10px} .lanes{padding:4px 10px 10px} .speed .sl{display:none} }
+/* Very narrow: the video on top, the form below it at full width. */
+@container app (max-width:640px){
+  .body{grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(120px,32%) minmax(0,1fr)}
+  .side{border-left:0; border-top:1px solid var(--line)}
+  .brand span{display:none}
+}
 `;
 
   const PILL_CSS = `
@@ -162,7 +205,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     const app = el(`
       <div class="app">
         <header class="bar">
-          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}">Cinnamon Label</div>
+          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}"><span>Cinnamon Label</span><button class="ghost tipsbtn" id="tipsBtn" title="About Cinnamon Label, tips and keyboard shortcuts (?)" aria-label="About Cinnamon Label, tips and keyboard shortcuts" aria-haspopup="dialog">?</button></div>
           <div class="task" id="task"></div>
           <div class="spacer"></div>
           <span class="sync" id="sync" aria-live="polite"></span>
@@ -177,9 +220,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         <footer class="transport">
           <p class="streamnote" id="streamNote" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>The video is still downloading, so playback may pause to buffer. It plays smoothly once the download finishes.</p>
           <span class="pgroup">
-          <button class="stepb" id="skBack" aria-label="Back 2 seconds" title="Back 2 seconds" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.2v9.6L1.5 8zM14.5 3.2v9.6L8.5 8z"/></svg></button>
-          <button class="play" id="play" aria-label="Play" disabled>${ICON_PLAY}</button>
-          <button class="stepb" id="skFwd" aria-label="Forward 2 seconds" title="Forward 2 seconds" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.2v9.6L7.5 8zM8.5 3.2v9.6L14.5 8z"/></svg></button>
+          <button class="play" id="play" aria-label="Play" title="Play / pause (Space, or ${CL.STEP_KEYS[1]} while typing)" disabled>${ICON_PLAY}</button>
           </span>
           <span class="clock"><b id="cur">0:00.0</b> / <span id="dur">–</span></span>
           <div class="segbar" id="segbar" role="toolbar" aria-label="Segment tools"></div>
@@ -187,7 +228,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
           <div class="zoom" id="zoomBox" title="Close-up width. Ctrl + mouse wheel on the lane also zooms; the wheel scrolls.">
             <button id="zoomOut" aria-label="Show more time">−</button><input id="zoomTxt" value="15 s" spellcheck="false" autocomplete="off" inputmode="decimal" aria-label="Seconds shown in the detail lane" title="Type a width, e.g. 8 or 1:30, then press Enter"><button id="zoomIn" aria-label="Show less time">+</button>
           </div>
-          <label class="speed">Speed
+          <label class="speed"><span class="sl">Speed</span>
             <select id="rate" aria-label="Playback speed">
               <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
               <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
@@ -287,12 +328,59 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
           delete mc.dataset.clOverflow;
         }
       }
-      if (visible) Object.assign(host.style, { left: r.left + "px", top: Math.max(0, r.top) + "px", width: r.width + "px", height: height + "px" });
+      // More room: also cover Label Studio's side panel docked right of the editor (Info / History /
+      // Regions, which our cards already show). Its Submit bar sits under the editor, so it stays
+      // visible; "Switch to native UI" shows the panel again.
+      let right = r.right;
+      for (const sp of document.querySelectorAll(".lsf-sidepanels__wrapper")) {
+        const s = sp.getBoundingClientRect();
+        if (s.width > 0 && s.left >= r.right - 4 && s.left - r.right < 48) right = Math.max(right, s.right);
+      }
+      if (visible) Object.assign(host.style, { left: r.left + "px", top: Math.max(0, r.top) + "px", width: right - r.left + "px", height: height + "px" });
       if (pillVisible) Object.assign(pill.style, { left: r.left + 16 + "px", top: r.bottom - 52 + "px" });
     };
     const ro = new ResizeObserver(() => place());
     window.addEventListener("resize", place);
     const placeTimer = setInterval(place, 500); // Label Studio panels can resize without a window resize
+
+    // ---- Tips and shortcuts (the ? button in the header, or the ? key) ----
+    const [kA, kS, kD] = CL.STEP_KEYS;
+    const kb = (t) => `<kbd>${t}</kbd>`;
+    const tips = document.createElement("dialog");
+    tips.className = "tips";
+    tips.setAttribute("aria-labelledby", "tipsTitle");
+    tips.innerHTML = `<div class="tin">
+      <div class="thd"><h3 id="tipsTitle">Cinnamon Label<span class="ver">version ${chrome.runtime.getManifest().version}</span></h3><button class="x" id="tipsX" aria-label="Close" title="Close (Esc)">×</button></div>
+      <p class="about">A smoother editor for Label Studio's video segmentation: one player with a waveform, segments you edit by dragging, and a roomy right-to-left transcript box. Videos are saved in this browser so they open instantly next time.</p>
+      <p class="about">Your edits go straight into Label Studio's annotation. <b>It never submits, updates or skips on its own:</b> that is always your own click on Label Studio's button. <b>Switch to native UI</b> shows Label Studio's own editor at any time; settings and saved videos are in the extension's icon in the toolbar.</p>
+      <h4>Playback</h4>
+      <dl>
+        <dt>${kb("Space")}</dt><dd>Play / pause (when you're not typing)</dd>
+        <dt>${kb("←")} ${kb("→")}</dt><dd>Back / forward 5 seconds</dd>
+        <dt>${kb(kS)}</dt><dd>Play / pause, also while typing the transcript</dd>
+        <dt>${kb(kA)} ${kb(kD)}</dt><dd>Back / forward 2 seconds, also while typing (the « » buttons do the same)</dd>
+      </dl>
+      <h4>Segments</h4>
+      <dl>
+        <dt>Drag on the waveform</dt><dd>Draw a new segment on an empty part</dd>
+        <dt>Drag an edge</dt><dd>Move a start or end; it snaps to the playhead and neighbours (hold ${kb("Shift")} for no snapping)</dd>
+        <dt>${kb(CL.MOVE_KEY)} + drag</dt><dd>Move a whole segment, keeping its length</dd>
+        <dt>${kb("Shift")} + − / +</dt><dd>Nudge a start or end by a bigger step</dd>
+        <dt>${kb("Esc")}</dt><dd>Cancel Mark / Draw segment, or unselect the segment</dd>
+      </dl>
+      <h4>Good to know</h4>
+      <ul>
+        <li>Click a card's small waveform to jump to that point in the segment.</li>
+        <li><b>Next segment</b> (after the last question) opens the next segment and plays it.</li>
+        <li><b>Loop</b> repeats the open segment until you pause; the card's ▶ follows it too.</li>
+        <li><b>Set default answers</b> fills new, empty segments with your usual dialect, micro-dialect and code-switching.</li>
+        <li>Edits go straight into Label Studio. Submitting is always your own click on Label Studio's Submit.</li>
+      </ul>
+    </div>`;
+    $("tipsBtn").closest(".app").append(tips); // inside .app: its colours apply
+    $("tipsBtn").addEventListener("click", () => tips.showModal());
+    tips.querySelector("#tipsX").addEventListener("click", () => tips.close());
+    tips.addEventListener("click", (e) => e.target === tips && tips.close()); // backdrop
 
     const api = {
       host,
@@ -339,6 +427,18 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         paintPill();
         pillHost.style.display = on ? "block" : "none";
         place();
+      },
+      get tipsOpen() {
+        return tips.open;
+      },
+      // Returns true if the tips were open (and are now closed).
+      closeTips() {
+        if (!tips.open) return false;
+        tips.close();
+        return true;
+      },
+      openTips() {
+        if (!tips.open) tips.showModal();
       },
       onNative(fn) {
         CL.on($("native"), "click", fn);
@@ -444,11 +544,8 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         CL.on(v, "timeupdate", tick);
         CL.on(v, "seeked", tick);
         CL.on(v, "durationchange", () => ($("dur").textContent = U.fmtClock(v.duration)));
-        const nudges = [$("skBack"), $("skFwd")];
-        CL.on($("skBack"), "click", () => player.seekBy(-2));
-        CL.on($("skFwd"), "click", () => player.seekBy(2));
-        CL.on(v, "loadedmetadata", () => ((play.disabled = false), nudges.forEach((b) => (b.disabled = false)), v.setAttribute("data-ready", "")));
-        CL.on(v, "emptied", () => ((play.disabled = true), nudges.forEach((b) => (b.disabled = true)), v.removeAttribute("data-ready"), paint(), tick()));
+        CL.on(v, "loadedmetadata", () => ((play.disabled = false), v.setAttribute("data-ready", "")));
+        CL.on(v, "emptied", () => ((play.disabled = true), v.removeAttribute("data-ready"), paint(), tick()));
         CL.on(v, "waiting", () => api.setStageMessage("Buffering…"));
         CL.on(v, "playing", () => api.setStageMessage(""));
         CL.on(v, "canplay", () => api.setStageMessage(""));

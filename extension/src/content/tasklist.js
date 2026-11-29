@@ -56,7 +56,36 @@
   }
   const onStorage = (changes, area) => {
     if (area === "local" && changes.clCacheIndex) loadSaved().then(() => paint()).catch(CL.warn);
+    // The popup's Saved videos list asks for statuses it doesn't know (it can't ask the server itself).
+    if (area === "local" && changes.clStatusWanted && changes.clStatusWanted.newValue) lookupStatuses(changes.clStatusWanted.newValue.ids || []);
   };
+
+  // Look up tasks' statuses (read-only), one request at a time, and store them for the popup.
+  const looking = new Set();
+  let lookupChain = Promise.resolve();
+  function lookupStatuses(ids) {
+    const m = location.pathname.match(/^(.*?)\/projects\/(\d+)/);
+    for (const raw of ids) {
+      const id = Number(raw);
+      if (!Number.isFinite(id) || looking.has(id)) continue;
+      looking.add(id);
+      lookupChain = lookupChain
+        .then(async () => {
+          const r = await fetch(`${apiBase()}/api/tasks/${id}`, { credentials: "include", signal: AbortSignal.timeout(20000) });
+          if (!r.ok) return;
+          const t = await r.json();
+          const info = {
+            status: t.total_annotations > 0 ? "submitted" : t.cancelled_annotations > 0 ? "skipped" : "open",
+            url: t.project != null ? `${location.origin}${apiBase()}/projects/${t.project}/data?task=${id}` : m ? `${location.origin}${m[1]}/projects/${m[2]}/data?task=${id}` : null,
+            at: Date.now(),
+          };
+          const o = await chrome.storage.local.get({ clTaskStatus: {} });
+          await chrome.storage.local.set({ clTaskStatus: { ...(o.clTaskStatus || {}), [id]: info } });
+        })
+        .catch((e) => CL.warn(`Status of task ${id}:`, e))
+        .finally(() => looking.delete(id));
+    }
+  }
 
   async function videoUrl(taskId) {
     if (urls.has(taskId)) return urls.get(taskId);
@@ -94,9 +123,27 @@
     return { s: savedTasks.has(id) ? "saved" : "get" };
   }
 
+  // Statuses of saved videos' tasks, as the list shows them: kept for the popup's Saved videos
+  // tab, so it can show them without asking the server. Written only when one changes.
+  const known = new Map(); // id -> status already recorded
+  function recordStatuses(status) {
+    const changed = Object.entries(status || {}).filter(([id, s]) => savedTasks.has(Number(id)) && known.get(id) !== s);
+    if (!changed.length) return;
+    const m = location.pathname.match(/^(.*?)\/projects\/(\d+)/);
+    chrome.storage.local.get({ clTaskStatus: {} }, (o) => {
+      const all = o.clTaskStatus || {};
+      for (const [id, s] of changed) {
+        known.set(id, s);
+        all[id] = { ...(all[id] || {}), status: s, at: Date.now(), url: m ? `${location.origin}${m[1]}/projects/${m[2]}/data?task=${id}` : (all[id] || {}).url || null };
+      }
+      chrome.storage.local.set({ clTaskStatus: all });
+    });
+  }
+
   async function paint() {
-    await CL.page("tagRows").catch(() => 0);
+    const tagged = await CL.page("tagRows").catch(() => null);
     if (!timer) return; // stopped meanwhile
+    if (tagged && tagged.status) recordStatuses(tagged.status);
     for (const { cell, id } of rows()) {
       let b = cell.querySelector(".cl-dl");
       if (!b) {

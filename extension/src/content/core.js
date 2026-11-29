@@ -13,7 +13,6 @@
     connections: 3, // parallel range requests per download (HTTP/1.1: 6 per site; keep room for the player and Label Studio's API)
     cacheLimitGB: 2,
     noDrafts: true, // pause Label Studio's draft auto-save (the server refuses it); we keep a local backup
-    devReload: false,
     prefetchNext: 1, // look-ahead: how many next unannotated tasks' videos to download (0 = off)
     closeUp: false, // a second, magnified waveform that follows the playhead (off: one whole-video waveform)
     nudgeMs: 50, // the -/+ buttons beside a segment's start and end
@@ -155,6 +154,10 @@
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   CL.MOVE_KEY = MAC ? "⌘" : "Ctrl";
   CL.moveKey = (e) => !!(e && (MAC ? e.metaKey : e.ctrlKey));
+  // Playback while typing: Ctrl + Shift + A / S / D (⌘ on a Mac) = back 2 s / play-pause / forward 2 s.
+  // Matched by key position (e.code), so they work with any keyboard layout, Arabic included.
+  CL.STEP_KEYS = MAC ? ["⌘⇧A", "⌘⇧S", "⌘⇧D"] : ["Ctrl+Shift+A", "Ctrl+Shift+S", "Ctrl+Shift+D"];
+  CL.playKey = (e) => (e && e.shiftKey && !e.altKey && (MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) ? { KeyA: "back", KeyS: "toggle", KeyD: "fwd" }[e.code] || null : null);
   CL.isTypingTarget = (t) => {
     if (!t || !t.tagName) return false;
     if (t.isContentEditable) return true;

@@ -157,6 +157,9 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .list .status:empty { display: none; }
 .list .status[data-s="submitted"], .list .status[data-s="skipped"] { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .list .status[data-s="open"] { color: var(--accent); background: var(--accent-soft); }
+.list .status[data-s="checking"] { color: var(--muted); animation: pulse 1s ease-in-out infinite alternate; }
+.list .status.stale { opacity: .6; }
+@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
 .list .file { grid-column: 1; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .size { grid-column: 2; grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 .list .del { grid-column: 2; grid-row: 2; justify-self: end; }
@@ -194,3 +197,10 @@ body:not(.ready) *, body:not(.ready) *::before, body:not(.ready) *::after { tran
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
+
+/* "Click again" confirm: a line under the button shrinks away while the second click still counts. */
+.link.arming { position: relative; }
+.link.arming::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 2px; border-radius: 1px; background: currentColor;
+  transform-origin: left; animation: confirm-run var(--confirm, 2s) linear forwards; }
+@keyframes confirm-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .link.arming::after { animation: none; display: none; } }

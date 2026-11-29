@@ -6,6 +6,11 @@
   const NAME = "cinnamon-label-media-v1";
   const INDEX = "clCacheIndex";
 
+  // The task's page in this project (known here, so the popup can link to it without asking the server).
+  const taskUrl = (taskId) => {
+    const m = location.pathname.match(/^(.*?)\/projects\/(\d+)/);
+    return m && taskId != null ? `${location.origin}${m[1]}/projects/${m[2]}/data?task=${taskId}` : null;
+  };
   const keyUrl = (key) => `${location.origin}/__cinnamon_label_cache__/${encodeURIComponent(key)}`;
   const getIndex = () => new Promise((r) => chrome.storage.local.get({ [INDEX]: {} }, (o) => r(o[INDEX] || {})));
   const setIndex = (idx) => new Promise((r) => chrome.storage.local.set({ [INDEX]: idx }, r));
@@ -45,7 +50,7 @@
         return { saved: false, reason: e && e.name === "QuotaExceededError" ? "browser storage is full" : String(e) };
       }
       await withIndex(async (idx) => {
-        idx[key] = { size: blob.size, used: Date.now(), saved: Date.now(), taskId: info.taskId ?? null, name: info.name || key };
+        idx[key] = { size: blob.size, used: Date.now(), saved: Date.now(), taskId: info.taskId ?? null, name: info.name || key, url: taskUrl(info.taskId) };
         for (const k of U.lruEvict(idx, limitBytes, key)) {
           await c.delete(keyUrl(k));
           delete idx[k];

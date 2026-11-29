@@ -16,7 +16,31 @@
 .ph h2{margin:0; font-size:14px; font-weight:650}
 .ph .count{color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
 .ph{align-items:center}
+.ph{flex-wrap:wrap; row-gap:6px}
+.ph h2{white-space:nowrap}
+.ph .sum{white-space:nowrap}
 .ph .sum{margin-left:auto; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+/* "Set default": the open segment's dialect answers become every new segment's starting answers */
+.ph #setDef{flex:none}
+.defline{display:flex; align-items:center; gap:8px; margin:-6px 0 0; font-size:12.5px; color:var(--muted)}
+.defline b{font-weight:600; color:var(--ink)}
+.defline .link{border:0; background:none; padding:0; color:var(--cinnamon); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px}
+.notes.shared{margin:0}
+.defdlg{width:min(560px, calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
+  box-shadow:0 12px 40px rgba(29,33,41,.22); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+.defdlg::backdrop{background:rgba(29,33,41,.28)}
+.defdlg[open]{animation:clOpen .18s ease-out}
+.dlgin{display:flex; flex-direction:column; gap:10px; margin:0; padding:18px 20px 16px}
+.dlgin h3{margin:0; font-size:16px; font-weight:650}
+.dhead{display:flex; align-items:center; gap:8px}
+.dhead h3{flex:1}
+.dx{width:28px; height:28px; display:grid; place-items:center; padding:0; border:0; border-radius:6px; background:none; color:var(--muted)}
+.dx:hover{background:var(--surface); color:var(--ink)}
+.dx svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round}
+.dlgin .dsub{margin:0 0 4px; color:var(--muted); font-size:13px}
+.dbtns{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; padding-top:12px; border-top:1px solid var(--line)}
+.dbtns .sp{flex:1}
+@media (prefers-reduced-motion:reduce){.defdlg[open]{animation:none}}
 .icon{width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); padding:0; flex:none}
 .icon svg, .btn svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .icon:disabled{opacity:.35; cursor:default}
@@ -35,7 +59,7 @@
 .card.passing::after{opacity:1; box-shadow:inset 14px 0 18px -12px rgb(217 147 31 / calc(.06 + .26 * var(--lvl, .5))), inset -14px 0 18px -12px rgb(217 147 31 / calc(.06 + .26 * var(--lvl, .5)))}
 .card.open::after{opacity:1; box-shadow:inset 10px 0 14px -10px rgba(138,75,42,.12), inset -10px 0 14px -10px rgba(138,75,42,.12)}
 @media (prefers-reduced-motion:reduce){ .card::after{transition:none} }
-.ch .mini{grid-column:2 / -1; display:block; width:100%; height:22px; margin-top:4px}
+.ch .mini{grid-column:2 / -1; display:block; width:100%; height:22px; margin-top:4px; cursor:pointer}
 @media (prefers-reduced-motion:reduce){ .card{transition:none} }
 /* play this segment (beside the header: a button can't contain another button) */
 .cplay{position:relative; align-self:stretch; display:grid; place-items:start center; width:48px; padding:12px 4px 0 8px; border:0; background:none; color:var(--muted)}
@@ -57,7 +81,9 @@
   background:#7d8594; color:#fff; font-size:12.5px; font-weight:650}
 .card.open .ch .n{background:var(--cinnamon)}
 .ch .t{font-weight:600; color:var(--ink)}
-.ch .t span{font-weight:400; color:var(--muted); margin-left:8px}
+.ch .t{min-width:0}
+.ch .t .rg{font-weight:600; white-space:nowrap}
+.ch .t span{display:inline-block; font-weight:400; color:var(--muted); margin-left:4px; white-space:nowrap}
 .ch .chev{width:16px; height:16px; color:var(--muted); transition:transform .15s}
 .card.open .ch .chev{transform:rotate(180deg)}
 .ch .sub{grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:4px; margin-top:2px}
@@ -109,6 +135,7 @@
 .btn.marking::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--err); animation:pulse 1s ease-in-out infinite alternate}
 .btn.arming{background:#fff; border-color:var(--cinnamon); color:var(--cinnamon)}
 /* Add segment + its mode menu (opens upwards: the bar is at the bottom) */
+.markgrp{display:inline-flex; align-items:center; gap:6px; flex:none}
 .addgrp{position:relative; display:inline-flex; flex:none}
 .addgrp #aAdd:not([data-solo]){border-top-right-radius:0; border-bottom-right-radius:0}
 .addgrp #aMode{width:24px; padding:0; justify-content:center; border-top-left-radius:0; border-bottom-left-radius:0; border-left:1px solid rgba(255,255,255,.3)}
@@ -151,6 +178,9 @@
 /* segment toolbar (above the waveform) */
 .segbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0}
 .segbar .sep{width:1px; height:22px; background:var(--line); margin:0 4px}
+/* clusters that wrap as a whole (time fields; segment actions); gone when all their parts are hidden */
+.segbar .cl{display:inline-flex; align-items:center; gap:8px; flex:none}
+.segbar .cl:not(:has(> :not([hidden]))){display:none}
 .segbar .who{display:inline-flex; align-items:center; gap:4px; padding:3px 4px 3px 10px; border-radius:999px; background:var(--cinnamon-soft);
   font-weight:650; color:var(--cinnamon); white-space:nowrap}
 .segbar .who button{width:20px; height:20px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:none; color:var(--cinnamon)}
@@ -218,13 +248,19 @@
           <button class="btn primary" id="rDo">Restore</button>
           <button class="btn" id="rNo">Discard</button>
         </div>
-        <div class="ph"><h2>Segments <span class="count" id="segCount"></span></h2><span class="sum" id="segSum"></span></div>
+        <section class="notes shared" id="segNotes" aria-label="Notes" hidden></section>
+        <div class="ph"><h2>Segments <span class="count" id="segCount"></span></h2><span class="sum" id="segSum"></span>
+          <button class="btn" id="setDef" disabled>Set default answers</button></div>
+        <p class="defline" id="defLine" hidden><span id="defTxt"></span><button class="link" id="defClear" title="Stop filling these answers in">Clear</button></p>
         <div class="cards" id="cards" role="list" aria-label="Segments"></div>
         <p class="empty" id="segEmpty"><span id="segEmptyMain">${EMPTY}</span><span class="help2" id="segEmptyHelp"></span></p>
         <div hidden id="holder"><div class="cb" id="detail"><p class="note" id="dNote"></p><div id="form"></div></div></div>
         <p class="ro" id="readOnly" hidden>This annotation is read-only. You can play and review it, but not edit it.</p>
       </div>`;
+    const [kBack, , kFwd] = CL.STEP_KEYS;
     bar.innerHTML = `
+      <span class="markgrp">
+      <button class="stepb" id="skBack" aria-label="Back 2 seconds" title="Back 2 seconds (${kBack})" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.2v9.6L1.5 8zM14.5 3.2v9.6L8.5 8z"/></svg></button>
       <span class="addgrp">
         <button class="btn primary" id="aAdd" title="Start a segment at the playhead; press again to end it">${I.add}<span>Mark segment</span></button><button class="btn primary" id="aMode" aria-haspopup="menu" aria-expanded="false" title="Choose: mark while playing, or draw on the waveform" aria-label="Choose how to add segments">${I.chev}</button>
         <div class="addtip" id="addTip" role="alert" hidden></div>
@@ -233,18 +269,20 @@
           <button role="menuitemradio" data-mode="draw" aria-checked="false"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg><b>Draw on the waveform</b><small>Press Draw segment, then drag across an empty part of the waveform.</small></button>
         </div>
       </span>
+      <button class="stepb" id="skFwd" aria-label="Forward 2 seconds" title="Forward 2 seconds (${kFwd})" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.2v9.6L7.5 8zM8.5 3.2v9.6L14.5 8z"/></svg></button>
+      </span>
       <button class="icon" id="aCancel" title="Cancel (Esc)" aria-label="Cancel adding a segment" hidden>${I.x}</button>
       <span class="sep" aria-hidden="true"></span>
       <span class="hint" id="bHint">Select a segment to edit it.</span>
-      <span class="who" id="bWho" hidden><span id="bWhoTxt"></span><button id="aUnsel" title="Unselect (Esc)" aria-label="Unselect this segment">${I.x}</button></span>
+      <span class="cl tcl"><span class="who" id="bWho" hidden><span id="bWhoTxt"></span><button id="aUnsel" title="Unselect (Esc)" aria-label="Unselect this segment">${I.x}</button></span>
       <span class="tgrp" id="gStart" hidden><button class="nudge" data-edge="start" data-dir="-1" title="Start 0.05 s earlier (Shift: 0.25 s)" aria-label="Start earlier">−</button><input class="tf" id="dStart" spellcheck="false" autocomplete="off" aria-label="Segment start" title="Start (e.g. 12.5 or 0:12.500), Enter to apply"><button class="nudge" data-edge="start" data-dir="1" title="Start 0.05 s later (Shift: 0.25 s)" aria-label="Start later">+</button></span>
       <span class="dash" id="bDash" hidden>–</span>
       <span class="tgrp" id="gEnd" hidden><button class="nudge" data-edge="end" data-dir="-1" title="End 0.05 s earlier (Shift: 0.25 s)" aria-label="End earlier">−</button><input class="tf" id="dEnd" spellcheck="false" autocomplete="off" aria-label="Segment end" title="End (e.g. 14 or 0:14.000), Enter to apply"><button class="nudge" data-edge="end" data-dir="1" title="End 0.05 s later (Shift: 0.25 s)" aria-label="End later">+</button></span>
-      <span class="dur" id="dDur" hidden></span>
-      <button class="btn" id="aPlay" title="Play this segment" hidden>${I.play}Play</button>
-      <button class="btn" id="aSplit" title="Split this segment at the playhead" hidden>${I.split}Split at playhead</button>
-      <button class="btn" id="aMerge" title="Join this segment with the next one" hidden>${I.merge}Merge with next</button>
-      <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" hidden>${I.del}Delete</button>
+      <span class="dur" id="dDur" hidden></span></span>
+      <span class="cl acl"><button class="btn" id="aPlay" title="Play this segment" aria-label="Play this segment" hidden>${I.play}<span class="bl">Play</span></button>
+      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split</span></button>
+      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge</span></button>
+      <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" aria-label="Delete" hidden>${I.del}<span class="bl">Delete</span></button></span>
       <span class="sep" aria-hidden="true"></span>
       <button class="icon" id="undo" title="Undo" aria-label="Undo">${I.undo}</button>
       <button class="icon" id="redo" title="Redo" aria-label="Redo">${I.redo}</button>`;
@@ -369,6 +407,157 @@
       await store.apply(r.plan, { select: "created" });
     });
     CL.on($("aCancel"), "click", stopMarking);
+    // « / »: step 2 s back / forward (most useful while marking a segment's start and end).
+    const steps = [$("skBack"), $("skFwd")];
+    CL.on($("skBack"), "click", () => player.seekBy(-2));
+    CL.on($("skFwd"), "click", () => player.seekBy(2));
+    const stepsOn = (on) => steps.forEach((b) => (b.disabled = !on));
+    CL.on(player.v, "loadedmetadata", () => stepsOn(true));
+    CL.on(player.v, "emptied", () => stepsOn(false));
+    stepsOn(player.v.readyState >= 1);
+
+    // ---- Set default: a dialog where the user picks default answers for the dialect, micro-dialect
+    // and code-switching questions. Whenever a segment is opened, those questions it hasn't answered
+    // yet are filled with them (answers it already has are never changed). Per project, in this browser.
+    // The project open right now (Label Studio is a single-page app: it changes without a reload).
+    const project = () => (location.pathname.match(/\/projects\/(\d+)/) || [])[1] || "";
+    let defaults = null; // { fieldName: value } in form order, or null
+    let defaultsFor = null; // the project they were loaded for
+    const useDefaults = (d) => {
+      defaults = d && Object.keys(d).length ? d : null;
+      if (api) api.render();
+    };
+    const saveDefaults = (d) => {
+      const p = project();
+      if (!p) return;
+      chrome.storage.local.get({ clDefaults: {} }, (o) => {
+        const all = o.clDefaults || {};
+        if (d) all[p] = d;
+        else delete all[p];
+        chrome.storage.local.set({ clDefaults: all });
+      });
+    };
+    // (Re)load the defaults of the current project; called when a project's form is set up.
+    const loadDefaults = () => {
+      const p = project();
+      defaultsFor = p;
+      defaults = null;
+      if (!p) return;
+      chrome.storage.local.get({ clDefaults: {} }, (o) => defaultsFor === p && useDefaults((o.clDefaults || {})[p] || null));
+    };
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area === "local" && ch.clDefaults && defaultsFor) useDefaults((ch.clDefaults.newValue || {})[defaultsFor] || null); // set in another tab
+    });
+    const defItems = () => (form ? CFG.defaultFields(form.segment) : []);
+    const shown = (v) => [].concat(v).filter((x) => x != null && String(x).trim() !== "");
+    const labelOf = (it) => CFG.labelFor(form.segment, it).replace(/[?:]\s*$/, "");
+    const describe = (d) =>
+      defItems()
+        .filter((it) => d && shown(d[it.name]).length)
+        .map((it) => `${labelOf(it)}: ${shown(d[it.name]).join(", ")}`)
+        .join("; ");
+    // Fill the empty default boxes of a segment (new, or opened) with the defaults, in form order (the
+    // dialect first: the micro-dialect question only shows once it is set), as one undo step. Boxes
+    // already answered are never changed. Hidden questions are skipped.
+    const fillDefaults = (g) => {
+      if (!defaults || defaultsFor !== project() || !g || !editable() || !store || g.readonly) return;
+      const v = values(g);
+      const fields = [];
+      for (const it of defItems()) {
+        const d = defaults[it.name];
+        // Only an empty box gets the default: an answer that's there (the user's) is never replaced.
+        if (!shown(d).length || shown(v[it.name]).length || !CFG.isVisible(it, v)) continue;
+        fields.push({ id: g.id, name: it.name, value: d });
+        v[it.name] = d;
+      }
+      if (!fields.length) return;
+      const st = store;
+      st.apply({ create: [], update: [], remove: [], fields })
+        .then((ok) => {
+          if (ok && st === store) autoFilled.set(g.id, Object.fromEntries(fields.map((f) => [f.name, f.value])));
+        })
+        .catch(CL.warn);
+    };
+    // Answers the defaults filled in, per segment of the open task ({ id: { field: value } }), so
+    // clearing the defaults can take back exactly those (not answers the user chose or changed).
+    const autoFilled = new Map();
+    const same = (a, b) => shown(a).join("\u0001") === shown(b).join("\u0001");
+    // Remove the auto-filled answers still unchanged, as one undo step. Returns how many segments.
+    const unfillDefaults = () => {
+      if (!store || !editable()) return 0;
+      const fields = [];
+      const touched = new Set();
+      for (const [id, filled] of autoFilled) {
+        const g = store.byId(id);
+        if (!g) continue;
+        for (const [name, value] of Object.entries(filled)) {
+          if (!same((g.fields || {})[name], value)) continue; // changed by the user: theirs now
+          fields.push({ id, name, value: [] });
+          touched.add(id);
+        }
+      }
+      autoFilled.clear();
+      if (fields.length) store.apply({ create: [], update: [], remove: [], fields }).catch(CL.warn);
+      return touched.size;
+    };
+    // The dialog: the same questions as the form (with their headers), answered into a draft.
+    const dlg = document.createElement("dialog");
+    dlg.className = "defdlg";
+    dlg.setAttribute("aria-labelledby", "defTitle");
+    dlg.innerHTML = `<form method="dialog" class="dlgin">
+        <div class="dhead"><h3 id="defTitle">Default answers</h3><button type="button" class="dx" id="defX" aria-label="Close" title="Close">${I.x}</button></div>
+        <p class="dsub">When you create or open a segment, any of these questions that's still empty gets your answer below. Answers already there, yours, are never replaced.</p>
+        <div id="defForm"></div>
+        <div class="dbtns"><button type="button" class="btn" id="defNone">Clear defaults</button><span class="sp"></span><button type="button" class="btn" id="defCancel">Cancel</button><button type="button" class="btn primary" id="defSave">Save</button></div>
+      </form>`;
+    container.appendChild(dlg);
+    let draft = {};
+    let defView = null;
+    const paintDlg = () => defView && defView.render("defaults", draft);
+    const openDefaults = () => {
+      const items = form ? form.segment : [];
+      const want = new Set(defItems());
+      // each default question with the header just above it (its label in the form)
+      const pick = items.filter((it, k) => want.has(it) || (it.kind === "header" && want.has(items[k + 1])));
+      draft = { ...(defaults || {}) };
+      defView = new CL.FormView(dlg.querySelector("#defForm"), {
+        items: pick,
+        onChange: (name, v) => {
+          draft = { ...draft, [name]: v };
+          paintDlg();
+        },
+      });
+      paintDlg();
+      dlg.showModal();
+    };
+    const closeDefaults = () => dlg.open && dlg.close();
+    CL.on($("setDef"), "click", openDefaults);
+    CL.on(dlg.querySelector("#defCancel"), "click", closeDefaults);
+    CL.on(dlg, "click", (e) => e.target === dlg && closeDefaults()); // a click on the backdrop
+    CL.on(dlg.querySelector("#defSave"), "click", () => {
+      // keep only answers to questions that show with these answers
+      const d = {};
+      for (const it of defItems()) if (shown(draft[it.name]).length && CFG.isVisible(it, draft)) d[it.name] = draft[it.name];
+      saveDefaults(Object.keys(d).length ? d : null);
+      useDefaults(d);
+      closeDefaults();
+      fillDefaults(sel()); // the open segment too
+      flash(defaults ? `Defaults saved: ${describe(defaults)}.` : "No defaults set.");
+    });
+    const clearDefaults = () => {
+      saveDefaults(null);
+      useDefaults(null);
+      const n = unfillDefaults();
+      flash(n ? `Defaults cleared, and taken out of ${n} segment${n === 1 ? "" : "s"} they filled in (answers you set yourself stay). Undo brings them back.` : "Defaults cleared.");
+    };
+    // In the dialog: clear, and stay open with the choices emptied (close with ✕ / Cancel / Esc).
+    CL.on(dlg.querySelector("#defNone"), "click", () => {
+      clearDefaults();
+      draft = {};
+      paintDlg();
+    });
+    CL.on(dlg.querySelector("#defX"), "click", closeDefaults);
+    CL.on($("defClear"), "click", clearDefaults);
     // While marking, "Mark end" is enabled only once the playhead is past the start.
     function paintMarkEnd() {
       const t = player.v.currentTime || 0;
@@ -547,6 +736,21 @@
       const head = e.target.closest(".ch");
       if (!head) return;
       const id = head.parentElement.dataset.id;
+      // A click on the card's waveform moves the playhead there (and opens the card if needed).
+      const mini = e.target.closest(".mini");
+      if (mini) {
+        const g = store.byId(id);
+        if (!g) return;
+        const r = mini.getBoundingClientRect();
+        const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+        if (store.selected !== id) {
+          setNote("");
+          store.select(id);
+          timeline.revealSegment(g);
+        }
+        player.seekTo(g.start + f * (g.end - g.start));
+        return;
+      }
       if (store.selected === id) {
         store.select(null); // close
         return;
@@ -750,7 +954,7 @@
       rootEl.className = "card";
       rootEl.dataset.id = id;
       rootEl.setAttribute("role", "listitem");
-      rootEl.innerHTML = `<button class="cplay" title="Play this segment"><span>${I.playSmall}</span></button><button class="ch" aria-expanded="false"><span class="n"></span><span class="t"></span><span class="lp" hidden title="This segment is looping. Click to stop.">↻ Looping</span><span class="pill"></span><span class="chev">${I.chev}</span><span class="sub"></span><span class="pv"></span><canvas class="mini" aria-hidden="true"></canvas></button><div class="cbody"></div>`;
+      rootEl.innerHTML = `<button class="cplay" title="Play this segment"><span>${I.playSmall}</span></button><button class="ch" aria-expanded="false"><span class="n"></span><span class="t"></span><span class="lp" hidden title="This segment is looping. Click to stop.">↻ Looping</span><span class="pill"></span><span class="chev">${I.chev}</span><span class="sub"></span><span class="pv"></span><canvas class="mini" aria-hidden="true" title="Click to move the playhead here"></canvas></button><div class="cbody"></div>`;
       const q = (s) => rootEl.querySelector(s);
       c = { root: rootEl, play: q(".cplay"), head: q(".ch"), n: q(".n"), t: q(".t"), pill: q(".pill"), lp: q(".lp"), sub: q(".sub"), pv: q(".pv"), mini: q(".mini"), body: q(".cbody") };
       // "Looping" badge: stops the loop, without opening or closing the card.
@@ -770,14 +974,23 @@
         ui = u;
       },
       // Esc outside text fields: cancel "Add segment". Returns true if something was cancelled.
+      closeDialogs() {
+        closeDefaults();
+      },
+      get dialogOpen() {
+        return dlg.open;
+      },
       cancelMarking() {
+        if (dlg.open) return closeDefaults(), true; // Esc closes the defaults dialog first
         if (!menu.hidden) return showMenu(false), true;
         if (!marking && !drawArmed) return false;
         stopMarking();
         return true;
       },
       setForm(f) {
+        closeDefaults();
         form = f;
+        loadDefaults(); // this project's defaults
         const links = linksEl;
         links.textContent = "";
         for (const l of (f && f.links) || []) {
@@ -794,9 +1007,12 @@
         taskView = f && f.task.length ? new CL.FormView($("taskForm"), { items: f.task, onChange: (name, v, o) => store && store.setField(null, name, v, o) }) : null;
         // The project's own instruction goes on its own line, below ours.
         $("segEmptyHelp").textContent = ((f && f.segmentHelp) || []).join(" ");
+        // The project's notes, once for all segments (above the list), not repeated in each segment.
+        CL.renderNotes($("segNotes"), f ? f.segment : []);
         segView = f
           ? new CL.FormView($("form"), {
               items: f.segment,
+              notes: $("segNotes"),
               onChange: (name, v, o) => store && store.selected && store.setField(store.selected, name, v, o),
               extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onBlur: () => store && store.flushTexts() },
             })
@@ -804,6 +1020,8 @@
         api.render();
       },
       setStore(s) {
+        closeDefaults();
+        autoFilled.clear(); // another task: those segments are gone
         store = s;
         marking = null;
         timeline.marking = null;
@@ -841,6 +1059,17 @@
         const list = $("cards");
         const miss = segs.map((x) => missingFor(x));
         $("segSum").textContent = form && segs.length ? `${miss.filter((m) => !m.length).length} of ${segs.length} complete` : "";
+        // Set default: shown only when the form has these questions.
+        const defOk = defItems().length > 0;
+        $("setDef").hidden = !defOk;
+        $("setDef").disabled = !canEdit;
+        $("setDef").title = "Pick default answers for the dialect, micro-dialect and code-switching questions. Opening or creating a segment fills these questions only where they're empty.";
+        $("defLine").hidden = !defOk || !defaults;
+        if (defaults) {
+          const b = document.createElement("b");
+          b.textContent = describe(defaults);
+          $("defTxt").replaceChildren("Defaults: ", b, ".");
+        }
         const live = new Set();
         segs.forEach((x, i) => {
           const c = card(x.id);
@@ -848,10 +1077,12 @@
           if (list.children[i] !== c.root) list.insertBefore(c.root, list.children[i] || null);
           c.n.textContent = String(i + 1);
           c.t.innerHTML = "";
-          c.t.append(`${U.fmtClock(x.start)} – ${U.fmtClock(x.end)}`);
+          const rg = document.createElement("b");
+          rg.className = "rg";
+          rg.textContent = `${U.fmtClock(x.start)} – ${U.fmtClock(x.end)}`;
           const d = document.createElement("span");
           d.textContent = fmtDur(x.end - x.start);
-          c.t.append(d);
+          c.t.append(rg, " ", d);
           c.pill.hidden = !form;
           c.pill.className = "pill " + (miss[i].length ? "need" : "ok");
           c.pill.textContent = miss[i].length ? `${miss[i].length} still needed` : "✓ Complete";
@@ -943,6 +1174,11 @@
             if (tx && canEdit) tx.focus({ preventScroll: true });
           }
         } else if ($("detail").parentElement !== $("holder")) $("holder").appendChild($("detail"));
+        // Just opened: fill its unanswered default questions (after this render).
+        if (g && lastOpen !== g.id && defaults) {
+          const id = g.id;
+          setTimeout(() => store && store.selected === id && fillDefaults(sel()), 0);
+        }
         lastOpen = g ? g.id : null;
 
         // toolbar

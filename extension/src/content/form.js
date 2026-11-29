@@ -33,6 +33,13 @@
 /* notes: help texts from the config, always visible, at the end of the form */
 .notes{display:flex; flex-direction:column; gap:8px; margin-top:12px}
 .notes h5{margin:0; font-size:13px; font-weight:650; color:var(--ink)}
+.notehead{display:flex; align-items:center; gap:6px; align-self:flex-start; margin:0; padding:2px 0; border:0; background:none; color:var(--ink); font-size:13px; font-weight:650; cursor:pointer}
+.notehead .nc{display:none; color:var(--muted); font-weight:500}
+.notehead svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); transition:transform .15s}
+.notes.folded .notehead svg{transform:rotate(-90deg)}
+.notes.folded .notehead .nc{display:inline}
+.notes.folded .help{display:none}
+@media (prefers-reduced-motion:reduce){.notehead svg{transition:none}}
 .notes .help{padding:10px 14px; border-left:4px solid var(--cinnamon); border-radius:0 8px 8px 0; color:var(--ink); background:#fbf3ee;
   font-size:14px; line-height:1.65; transition:background .3s}
 .notes .help.flash{background:#f3dccd}
@@ -62,6 +69,8 @@
 .withnext > .chips{flex:1 1 auto; min-width:0}
 .nextbtn{margin-left:auto; flex:none}
 .tbar:empty{display:none}
+.keyhint{margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.6}
+.keyhint kbd{padding:0 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; background:var(--surface); color:var(--muted); font:inherit; font-size:11px}
 /* Loop: a round button in a rail under the card's play button, in the same column */
 .tbar .loop{display:flex; align-items:center; gap:6px; margin-right:auto; padding-left:4px; font-size:13px; color:var(--ink); cursor:pointer}
 .hasrail{display:grid; grid-template-columns:34px minmax(0,1fr); column-gap:14px}
@@ -73,6 +82,12 @@
 .rb:hover{border-color:var(--cinnamon); color:var(--cinnamon)}
 .rb[aria-pressed="true"]{background:var(--cinnamon); border-color:var(--cinnamon); color:#fff}
 .unsup{color:var(--muted); font-size:12.5px; padding-top:5px}
+.chip{white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis}
+/* A narrow side panel: each question's label goes above its answers, which then get the full width. */
+@container side (max-width:520px){
+  .card .q, #taskForm .q{grid-template-columns:minmax(0,1fr); row-gap:6px}
+  .card .lab, #taskForm .lab{min-height:0}
+}
 @media (prefers-reduced-motion:reduce){.sw, .sw::after{transition:none}}
 `;
 
@@ -85,10 +100,52 @@
     return e;
   };
 
+  // The project's notes (help texts of the questions), once, for a shared Notes block.
+  CL.renderNotes = function renderNotes(container, items) {
+    container.textContent = "";
+    const seen = new Set();
+    for (const row of CFG.layout(items || [])) {
+      const text = (row.help || []).join(" ");
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      const p = el("p", "help", text);
+      p.dataset.t = text;
+      container.append(p);
+    }
+    container.hidden = !seen.size;
+    if (!seen.size) return;
+    // A header that folds / unfolds the notes; the choice is remembered in this browser.
+    const head = el("button", "notehead");
+    head.type = "button";
+    head.innerHTML = `<span class="nt">Notes</span><span class="nc"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    head.querySelector(".nc").textContent = `(${seen.size})`;
+    container.prepend(head);
+    const set = (folded) => {
+      container.classList.toggle("folded", folded);
+      head.setAttribute("aria-expanded", String(!folded));
+      head.title = folded ? "Show the notes" : "Hide the notes";
+    };
+    container._unfold = () => {
+      if (!container.classList.contains("folded")) return;
+      set(false);
+      chrome.storage.local.set({ clNotesFolded: false });
+    };
+    CL.on(head, "click", () => {
+      const folded = !container.classList.contains("folded");
+      set(folded);
+      chrome.storage.local.set({ clNotesFolded: folded });
+    });
+    set(false);
+    chrome.storage.local.get({ clNotesFolded: false }, (o) => set(!!o.clNotesFolded));
+  };
+
   CL.FormView = class FormView {
     // items: from CLConfig.buildForm; onChange(name, value, { text }); extras: { onReplay, loop, onNext, onBlur }
-    constructor(container, { items, onChange, extras = {} }) {
+    // notes: an element holding the notes shared by every segment (see FormView.renderNotes); the
+    // form then shows no notes of its own, and each question's "i" jumps to its note there.
+    constructor(container, { items, onChange, extras = {}, notes = null }) {
       this.el = container;
+      this.sharedNotes = notes;
       this.items = items;
       this.rows = CFG.layout(items);
       this.onChange = onChange;
@@ -174,7 +231,7 @@
           },
         });
       }
-      if (notes.children.length > 1) {
+      if (!this.sharedNotes && notes.children.length > 1) {
         this.el.appendChild(notes);
         this.nodes.push({ root: notes, update: () => (notes.hidden = ![...notes.querySelectorAll(".help")].some((h) => !h.hidden)) });
       }
@@ -219,21 +276,22 @@
       // the question jumps to it.
       const addHelp = (root, lab) => {
         if (!row.help.length) return;
-        const help = el("p", "help", row.help.join(" "));
-        this._notes.append(help);
-        this._helpFor = this._helpFor || [];
-        this._helpFor.push([help, row]);
+        const text = row.help.join(" ");
+        const shared = this.sharedNotes && [...this.sharedNotes.querySelectorAll(".help")].find((h) => h.dataset.t === text);
+        const help = shared || el("p", "help", text);
+        if (!shared) this._notes.append(help);
         const btn = el("button", "info", "i");
         btn.type = "button";
         btn.title = "See the note below";
         btn.setAttribute("aria-label", `Note about ${row.label}`);
         CL.on(btn, "click", () => {
+          if (shared && this.sharedNotes._unfold) this.sharedNotes._unfold(); // a folded note opens first
           help.scrollIntoView({ block: "nearest", behavior: "smooth" });
           help.classList.add("flash");
           setTimeout(() => help.classList.remove("flash"), 1200);
         });
         lab.append(btn);
-        row._help = help;
+        if (!shared) row._help = help; // a shared note stays visible whatever this segment shows
       };
       const nest = (root) => {
         if (row.depth > 0) {
@@ -292,6 +350,13 @@
         root.append(input);
         const bar = el("div", "tbar"); // holds Next segment when nothing follows the transcript
         root.append(bar);
+        // While typing, Space types a space: these keys control playback from here.
+        const [kA, kS, kD] = CL.STEP_KEYS || [];
+        if (kA && !ro) {
+          const kh = el("p", "keyhint");
+          kh.innerHTML = `<kbd>${kS}</kbd> play / pause · <kbd>${kA}</kbd> back 2 s · <kbd>${kD}</kbd> forward 2 s`;
+          root.append(kh);
+        }
         const rctl = el("span"); // Loop; _build moves it to the rail under the card's play button
         // The same Replay and Loop also sit under the text, within reach while transcribing.
         if (this.extras.onReplay) {

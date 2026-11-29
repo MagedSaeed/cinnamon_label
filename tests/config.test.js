@@ -92,3 +92,10 @@ test("layout: headers become labels, help attaches, follow-ups are indented, tra
   assert.equal(task[0].label, "Skip entire video");
   assert.ok(!form.task.some((i) => i.kind === "header" && i.text === "Video"), "the object's title header is dropped");
 });
+
+test("Set default covers the dialect, micro-dialect and code-switching only", () => {
+  assert.deepEqual(
+    C.defaultFields(form.segment).map((i) => i.name),
+    ["segment_country", "segment_micro_dialect", "segment_has_code_switch"]
+  );
+});
