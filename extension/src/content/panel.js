@@ -456,17 +456,17 @@
         .filter((it) => d && shown(d[it.name]).length)
         .map((it) => `${labelOf(it)}: ${shown(d[it.name]).join(", ")}`)
         .join("; ");
-    // Fill an empty segment (a new one, or one with no answers at all) with the defaults, in form
-    // order (the dialect first: the micro-dialect question only shows once it is set), as one undo
-    // step. A segment that has any answer is left exactly as it is. Hidden questions are skipped.
-    const isEmptySeg = (g) => !Object.values((g && g.fields) || {}).some((x) => shown(x).length);
+    // Fill the empty default boxes of a segment (new, or opened) with the defaults, in form order (the
+    // dialect first: the micro-dialect question only shows once it is set), as one undo step. Boxes
+    // already answered are never changed. Hidden questions are skipped.
     const fillDefaults = (g) => {
-      if (!defaults || defaultsFor !== project() || !g || !editable() || !store || g.readonly || !isEmptySeg(g)) return;
+      if (!defaults || defaultsFor !== project() || !g || !editable() || !store || g.readonly) return;
       const v = values(g);
       const fields = [];
       for (const it of defItems()) {
         const d = defaults[it.name];
-        if (!shown(d).length || !CFG.isVisible(it, v)) continue;
+        // Only an empty box gets the default: an answer that's there (the user's) is never replaced.
+        if (!shown(d).length || shown(v[it.name]).length || !CFG.isVisible(it, v)) continue;
         fields.push({ id: g.id, name: it.name, value: d });
         v[it.name] = d;
       }
@@ -506,7 +506,7 @@
     dlg.setAttribute("aria-labelledby", "defTitle");
     dlg.innerHTML = `<form method="dialog" class="dlgin">
         <div class="dhead"><h3 id="defTitle">Default answers</h3><button type="button" class="dx" id="defX" aria-label="Close" title="Close">${I.x}</button></div>
-        <p class="dsub">New segments, and segments with no answers yet, start with these answers when you open them. Segments that already have answers are never changed.</p>
+        <p class="dsub">When you create or open a segment, any of these questions that's still empty gets your answer below. Answers already there, yours, are never replaced.</p>
         <div id="defForm"></div>
         <div class="dbtns"><button type="button" class="btn" id="defNone">Clear defaults</button><span class="sp"></span><button type="button" class="btn" id="defCancel">Cancel</button><button type="button" class="btn primary" id="defSave">Save</button></div>
       </form>`;
@@ -1063,7 +1063,7 @@
         const defOk = defItems().length > 0;
         $("setDef").hidden = !defOk;
         $("setDef").disabled = !canEdit;
-        $("setDef").title = "Pick default answers for the dialect, micro-dialect and code-switching questions. New or empty segments start with them.";
+        $("setDef").title = "Pick default answers for the dialect, micro-dialect and code-switching questions. Opening or creating a segment fills these questions only where they're empty.";
         $("defLine").hidden = !defOk || !defaults;
         if (defaults) {
           const b = document.createElement("b");
