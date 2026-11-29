@@ -32,6 +32,11 @@
 .defdlg[open]{animation:clOpen .18s ease-out}
 .dlgin{display:flex; flex-direction:column; gap:10px; margin:0; padding:18px 20px 16px}
 .dlgin h3{margin:0; font-size:16px; font-weight:650}
+.dhead{display:flex; align-items:center; gap:8px}
+.dhead h3{flex:1}
+.dx{width:28px; height:28px; display:grid; place-items:center; padding:0; border:0; border-radius:6px; background:none; color:var(--muted)}
+.dx:hover{background:var(--surface); color:var(--ink)}
+.dx svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round}
 .dlgin .dsub{margin:0 0 4px; color:var(--muted); font-size:13px}
 .dbtns{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; padding-top:12px; border-top:1px solid var(--line)}
 .dbtns .sp{flex:1}
@@ -470,8 +475,9 @@
     // The dialog: the same questions as the form (with their headers), answered into a draft.
     const dlg = document.createElement("dialog");
     dlg.className = "defdlg";
+    dlg.setAttribute("aria-labelledby", "defTitle");
     dlg.innerHTML = `<form method="dialog" class="dlgin">
-        <h3>Default answers</h3>
+        <div class="dhead"><h3 id="defTitle">Default answers</h3><button type="button" class="dx" id="defX" aria-label="Close" title="Close">${I.x}</button></div>
         <p class="dsub">New segments, and segments with no answers yet, start with these answers when you open them. Segments that already have answers are never changed.</p>
         <div id="defForm"></div>
         <div class="dbtns"><button type="button" class="btn" id="defNone">Clear defaults</button><span class="sp"></span><button type="button" class="btn" id="defCancel">Cancel</button><button type="button" class="btn primary" id="defSave">Save</button></div>
@@ -513,10 +519,15 @@
     const clearDefaults = () => {
       saveDefaults(null);
       useDefaults(null);
-      closeDefaults();
       flash("Defaults cleared.");
     };
-    CL.on(dlg.querySelector("#defNone"), "click", clearDefaults);
+    // In the dialog: clear, and stay open with the choices emptied (close with ✕ / Cancel / Esc).
+    CL.on(dlg.querySelector("#defNone"), "click", () => {
+      clearDefaults();
+      draft = {};
+      paintDlg();
+    });
+    CL.on(dlg.querySelector("#defX"), "click", closeDefaults);
     CL.on($("defClear"), "click", clearDefaults);
     // While marking, "Mark end" is enabled only once the playhead is past the start.
     function paintMarkEnd() {

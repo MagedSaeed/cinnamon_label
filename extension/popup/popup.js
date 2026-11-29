@@ -14,6 +14,11 @@ const DEFAULTS = {
   splitGapMs: 100,
 };
 const el = (id) => document.getElementById(id);
+// Saved videos state (used by the tab switcher at startup, so declared first).
+let giveUp = null;
+let lastStatuses = {};
+let lastEntries = [];
+let confirmDone = 0;
 
 // ---------- tabs ----------
 const TABS = ["general", "saved"];
@@ -24,6 +29,7 @@ function selectTab(name) {
     el("p-" + t).hidden = t !== name;
   }
   el("deleteAll").hidden = name !== "saved";
+  paintDeleteDone();
   el("reset").hidden = name === "saved";
   localStorage.setItem("clPopupTab", name);
 }
@@ -124,56 +130,33 @@ el("deleteAll").addEventListener("click", () => {
   queueDelete(["*"]);
 });
 
-// Is the saved video's task already submitted? The last known answer is kept in
-// chrome.storage.local ("clTaskStatus", also set by the Label Studio tab the moment a Submit / Skip
-// goes through), so it shows at once; the server is asked again (read-only) in the background, two
-// tasks at a time, newest first: its connections are shared with the video downloads.
-const fresh = new Map(); // "base|id" -> Promise<{ status, url } | null>, asked once per popup
-let active = 0;
-const waiting = [];
-const limited = (fn) =>
-  new Promise((res) => {
-    const run = () => {
-      active++;
-      fn()
-        .then(res, () => res(null))
-        .finally(() => {
-          active--;
-          const next = waiting.shift();
-          if (next) next();
-        });
-    };
-    if (active < 2) run();
-    else waiting.push(run);
-  });
-// A status only changes on a Submit / Skip, which the Label Studio tab records at once (and its
-// task list keeps statuses up to date too), so a known one is only rechecked when it's old.
-const RECHECK_MS = 6 * 3600 * 1000;
-function statusOf(key, taskId, known) {
-  const base = key.split("/data/local-files")[0]; // e.g. https://annotation.dlnlp.ai/cinnamon
-  const k = `${base}|${taskId}`;
-  if (known && Date.now() - (known.at || 0) < RECHECK_MS) return Promise.resolve(known);
-  if (!fresh.has(k)) {
-    fresh.set(
-      k,
-      limited(() =>
-        fetch(`${base}/api/tasks/${taskId}`, { credentials: "include", signal: AbortSignal.timeout(20000) })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((t) => {
-            if (!t) return null;
-            const info = {
-              status: t.total_annotations > 0 ? "submitted" : t.cancelled_annotations > 0 ? "skipped" : "open",
-              url: t.project != null ? `${base}/projects/${t.project}/data?task=${taskId}` : null,
-              at: Date.now(),
-            };
-            chrome.storage.local.get({ clTaskStatus: {} }, (o) => chrome.storage.local.set({ clTaskStatus: { ...(o.clTaskStatus || {}), [taskId]: info } }));
-            return info;
-          })
-      )
-    );
-  }
-  return fresh.get(k);
+// Delete the saved videos of submitted tasks (they're no longer needed). Click twice to confirm.
+const doneKeys = () => lastEntries.filter(([, v]) => v.taskId != null && (lastStatuses[v.taskId] || {}).status === "submitted").map(([k]) => k);
+function paintDeleteDone() {
+  const n = doneKeys().length;
+  el("deleteDone").hidden = !n || el("p-saved").hidden;
+  if (Date.now() - confirmDone > 4000) el("deleteDone").textContent = `Delete submitted (${n})`;
 }
+el("deleteDone").addEventListener("click", () => {
+  const keys = doneKeys();
+  if (!keys.length) return;
+  if (Date.now() - confirmDone > 4000) {
+    confirmDone = Date.now();
+    el("deleteDone").textContent = `Click again to delete ${keys.length}`;
+    setTimeout(paintDeleteDone, 4100);
+    return;
+  }
+  confirmDone = 0;
+  queueDelete(keys);
+  flash(`Deleted ${keys.length} submitted video${keys.length === 1 ? "" : "s"}`);
+});
+
+// Is the saved video's task already submitted? Known statuses are kept in chrome.storage.local
+// ("clTaskStatus"): written by a Label Studio tab when a Submit / Skip goes through, from its task
+// list, and on request. The popup can't ask the server itself (its requests aren't signed in), so
+// it asks an open Label Studio tab to look up the missing or old ones ("clStatusWanted").
+const RECHECK_MS = 6 * 3600 * 1000; // a known status only changes on Submit / Skip, recorded at once
+const badges = new Map(); // taskId -> paint(info, stale, failed)
 const STATUS_TEXT = { submitted: "Submitted", skipped: "Skipped", open: "Not submitted" };
 
 async function renderSaved() {
@@ -187,6 +170,10 @@ async function renderSaved() {
   el("countTxt").textContent = entries.length ? `, ${entries.length} video${entries.length > 1 ? "s" : ""}` : "";
   el("usedBar").style.width = Math.min(100, (100 * used) / limit).toFixed(1) + "%";
   const { clTaskStatus: statuses = {} } = await chrome.storage.local.get({ clTaskStatus: {} });
+  lastStatuses = statuses;
+  lastEntries = entries;
+  badges.clear();
+  const wanted = []; // tasks whose status is missing or old
   const list = el("list");
   list.textContent = "";
   for (const [key, v] of entries) {
@@ -213,7 +200,7 @@ async function renderSaved() {
         });
         name.firstChild.replaceWith(a);
       };
-      // failed: the server couldn't be asked (busy with downloads, or signed out) and nothing is known.
+      // failed: nothing came back (no Label Studio tab open, or signed out).
       const paint = (info, stale, failed) => {
         badge.textContent = info ? STATUS_TEXT[info.status] : failed ? "Unknown" : "Checking…";
         badge.dataset.s = info ? info.status : failed ? "unknown" : "checking";
@@ -223,17 +210,15 @@ async function renderSaved() {
             ? "Last known status; checking again"
             : ""
           : failed
-            ? "Couldn't ask Label Studio right now. Opening the task list in Label Studio fills this in."
+            ? "Couldn't check. Keep a Label Studio tab open (signed in), then open this list again."
             : "Asking Label Studio whether this task is submitted";
+        if (info) linkTo(info.url);
       };
       linkTo(v.url || (known && known.url)); // known without asking: shown at once
       const recent = known && Date.now() - (known.at || 0) < RECHECK_MS;
       paint(known, !recent);
-      statusOf(key, v.taskId, known).then((info) => {
-        if (!info) return paint(known, false, true); // couldn't ask: keep what we knew
-        paint(info, false);
-        linkTo(info.url);
-      });
+      if (!recent) wanted.push(v.taskId);
+      badges.set(String(v.taskId), paint);
     }
     const file = document.createElement("span");
     file.className = "file";
@@ -251,9 +236,24 @@ async function renderSaved() {
     li.append(name, size, file, del);
     list.appendChild(li);
   }
+  if (wanted.length) {
+    chrome.storage.local.set({ clStatusWanted: { at: Date.now(), ids: wanted } }); // an open Label Studio tab looks them up
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => {
+      for (const id of wanted) if (!(lastStatuses[id] && Date.now() - (lastStatuses[id].at || 0) < RECHECK_MS)) badges.get(String(id))?.(lastStatuses[id] || null, false, true);
+    }, 20000);
+  }
+  paintDeleteDone();
   el("empty").hidden = entries.length > 0;
   el("deleteAll").disabled = entries.length === 0;
 }
+// Statuses arriving from a Label Studio tab: update the badges in place.
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area !== "local" || !c.clTaskStatus) return;
+  lastStatuses = c.clTaskStatus.newValue || {};
+  for (const [id, info] of Object.entries(lastStatuses)) badges.get(id)?.(info, false, false);
+  paintDeleteDone();
+});
 // Redraw when the saved videos change (not for the statuses this list itself stores).
 chrome.storage.onChanged.addListener((c, area) => area === "local" && (c.clCacheIndex || c.clCacheDeletes) && renderSaved());
 

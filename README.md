@@ -59,7 +59,7 @@ Keys typed into text boxes stay in the text box, except Ctrl+Shift+A / S / D. Ot
   - parallel connections (1–4);
   - download the next 1 or 2 tasks ahead;
   - editing options: the close-up waveform, the nudge steps for the − / + buttons, and the split gap.
-- **Saved videos:** see what is saved and how much space it uses; delete one or all. The oldest are removed automatically above the size limit. Each video links to its task and shows whether it is submitted (the last known status appears at once, faded while it is checked again; a task you submit or skip is marked right away).
+- **Saved videos:** see what is saved and how much space it uses; delete one or all. The oldest are removed automatically above the size limit. Each video links to its task and shows whether it is submitted (the last known status appears at once, faded while it is checked again; a task you submit or skip is marked right away). Statuses are looked up through an open Label Studio tab, so keep one open. **Delete submitted** removes the saved videos of submitted tasks (click twice to confirm).
 
 ## Development
 
