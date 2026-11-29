@@ -52,7 +52,7 @@
 .card{transition:background-color .25s, border-color .25s}
 /* An inner glow from the left and right edges: the card being played (amber) and the open card
    (faint cinnamon). Drawn on a layer above the contents, so header backgrounds don't hide it. */
-.card{position:relative}
+.card{position:relative; scroll-margin-top:8px} /* a little room above a card scrolled to the top */
 .card::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .3s}
 .card.passing{border-color:#e6c27c}
 /* --lvl (0..1): the loudness at the playhead, so the glow rises and falls with the voice. */
@@ -1194,18 +1194,20 @@
         }
         syncRange();
 
-        // A card that closes (or hands its form to another) folds up smoothly instead of snapping shut.
+        // A card that closes (with no other opening) folds up smoothly instead of snapping shut. When
+        // another card opens, the old one closes at once: a shrinking card above would shift the
+        // scroll position while the new card is being brought into view.
         {
           const from = $("detail").parentElement;
-          const to = g && cards.get(g.id);
-          if (from && from !== $("holder") && (!to || from !== to.body)) foldAway(from);
+          if (from && from !== $("holder") && !g) foldAway(from);
         }
         // the open card holds the form
         if (g) {
           const c = cards.get(g.id);
           if (c && $("detail").parentElement !== c.body) c.body.appendChild($("detail"));
           if (segView) segView.render(g.id, values(g), { readOnly: !canEdit });
-          if (c && lastOpen !== g.id) c.root.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          // Just opened: bring its header to the top of the panel (the form reads down from there).
+          if (c && lastOpen !== g.id) c.root.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
           if (focusNext) {
             focusNext = false;
             const tx = segView && segView.firstBigText();
