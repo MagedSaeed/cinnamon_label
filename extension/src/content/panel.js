@@ -1021,7 +1021,7 @@
               items: f.segment,
               notes: $("segNotes"),
               onChange: (name, v, o) => store && store.selected && store.setField(store.selected, name, v, o),
-              extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onDelete: () => deleteSel().catch(CL.warn), onBlur: () => store && store.flushTexts() },
+              extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onDelete: () => deleteSel().catch(CL.warn), onDeleteArmed: () => flash("Click the red button again within 2 seconds to delete this segment."), onBlur: () => store && store.flushTexts() },
             })
           : null;
         api.render();

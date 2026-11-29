@@ -82,6 +82,14 @@
 .rb[aria-pressed="true"]{background:var(--cinnamon); border-color:var(--cinnamon); color:#fff}
 .rb.rdel{color:var(--err); border-color:#efc7c2}
 .rb.rdel:hover{background:#fdf3f2; border-color:var(--err); color:var(--err)}
+.rb.rdel{position:relative}
+.rb.rdel .ring{position:absolute; inset:-5px; width:36px; height:36px; transform:rotate(-90deg); pointer-events:none; visibility:hidden}
+.rb.rdel .ring circle{fill:none; stroke:var(--err); stroke-width:2.2; stroke-dasharray:103.7; stroke-dashoffset:0}
+.rb.rdel.armed{background:var(--err); border-color:var(--err); color:#fff}
+.rb.rdel.armed .ring{visibility:visible}
+.rb.rdel.armed .ring circle{animation:rdel-run 2s linear forwards}
+@keyframes rdel-run{to{stroke-dashoffset:103.7}}
+@media (prefers-reduced-motion:reduce){.rb.rdel.armed .ring circle{animation:none}}
 .unsup{color:var(--muted); font-size:12.5px; padding-top:5px}
 .chip{white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis}
 /* A narrow side panel: each question's label goes above its answers, which then get the full width. */
@@ -215,8 +223,36 @@
           del.type = "button";
           del.title = "Delete this segment (Undo brings it back)";
           del.setAttribute("aria-label", "Delete this segment");
-          del.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`;
-          CL.on(del, "click", () => this.extras.onDelete && this.extras.onDelete());
+          const BIN = `<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`;
+          const CHECK = `<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg>`;
+          const RING = `<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.5"/></svg>`;
+          del.innerHTML = BIN + RING;
+          // Two clicks to delete: the first arms it for 2 s (a ring runs down around the button),
+          // the second deletes. A single stray click never deletes.
+          const ARM_MS = 2000;
+          let armTimer = 0;
+          const disarm = () => {
+            clearTimeout(armTimer);
+            armTimer = 0;
+            del.classList.remove("armed");
+            del.innerHTML = BIN + RING;
+            del.title = "Delete this segment (Undo brings it back)";
+            del.setAttribute("aria-label", "Delete this segment");
+          };
+          CL.on(del, "click", () => {
+            if (!armTimer) {
+              del.innerHTML = CHECK + RING;
+              void del.offsetWidth; // restart the ring
+              del.classList.add("armed");
+              del.title = "Click again to delete this segment";
+              del.setAttribute("aria-label", "Click again to delete this segment");
+              if (this.extras.onDeleteArmed) this.extras.onDeleteArmed();
+              armTimer = setTimeout(disarm, ARM_MS);
+              return;
+            }
+            disarm();
+            if (this.extras.onDelete) this.extras.onDelete();
+          });
           rail.append(del);
         }
         this.el.prepend(rail);
