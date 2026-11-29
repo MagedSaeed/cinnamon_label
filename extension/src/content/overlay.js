@@ -134,13 +134,16 @@ video:not([data-ready]){visibility:hidden}
 .tips li{margin:3px 0}
 
 /* ---- smaller editors ---- */
-/* The segment toolbar gets a row of its own under play / speed / zoom, so it never mixes with them
-   and doesn't jump when a segment is selected. */
-@container app (max-width:1600px){ .transport .segbar{order:5; flex:1 1 100%} .transport .zone{margin-left:auto} }
+/* The toolbar stays on one row as long as it can, getting more compact as the editor narrows
+   (sized for a selected segment, the widest case, so selecting never changes the layout):
+   >= 1500 px everything; below: no "Speed" word / duration (shown on the card), Play as an icon,
+   narrower time fields; below 1250 Split / Merge / Delete as icons (names in their tooltips);
+   below 1200 the segment tools get a row of their own (with labels again). */
+@container app (max-width:1500px){ .speed .sl, .segbar .dur{display:none} .tgrp .tf{width:82px} #aPlay .bl{display:none} #aPlay{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:1250px){ .segbar .acl .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:1200px){ .transport .segbar{order:5; flex:1 1 100%} .transport .zone{margin-left:auto} .segbar .acl .bl{display:inline} .segbar .acl .btn{padding-left:10px; padding-right:10px; gap:6px} .speed .sl{display:inline} }
 /* The form needs the room more than the video does. */
 @container app (max-width:1100px){ .body{grid-template-columns:minmax(0,1fr) minmax(360px,1.25fr)} .side{padding:14px 14px 0} }
-/* Segment actions as icons (their names stay in the tooltips). */
-@container app (max-width:1250px){ .segbar .bx{display:none} }
 @container app (max-width:760px){ .segbar .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
 @container app (max-width:760px){ .bar{gap:10px; padding:8px 10px} .ahead{display:none} .transport{padding:8px 10px} .lanes{padding:4px 10px 10px} .speed .sl{display:none} }
 /* Very narrow: the video on top, the form below it at full width. */

@@ -280,8 +280,8 @@
       <span class="tgrp" id="gEnd" hidden><button class="nudge" data-edge="end" data-dir="-1" title="End 0.05 s earlier (Shift: 0.25 s)" aria-label="End earlier">−</button><input class="tf" id="dEnd" spellcheck="false" autocomplete="off" aria-label="Segment end" title="End (e.g. 14 or 0:14.000), Enter to apply"><button class="nudge" data-edge="end" data-dir="1" title="End 0.05 s later (Shift: 0.25 s)" aria-label="End later">+</button></span>
       <span class="dur" id="dDur" hidden></span></span>
       <span class="cl acl"><button class="btn" id="aPlay" title="Play this segment" aria-label="Play this segment" hidden>${I.play}<span class="bl">Play</span></button>
-      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split<span class="bx"> at playhead</span></span></button>
-      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge<span class="bx"> with next</span></span></button>
+      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split</span></button>
+      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge</span></button>
       <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" aria-label="Delete" hidden>${I.del}<span class="bl">Delete</span></button></span>
       <span class="sep" aria-hidden="true"></span>
       <button class="icon" id="undo" title="Undo" aria-label="Undo">${I.undo}</button>
