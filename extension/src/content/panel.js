@@ -25,6 +25,7 @@
 .defline{display:flex; align-items:center; gap:8px; margin:-6px 0 0; font-size:12.5px; color:var(--muted)}
 .defline b{font-weight:600; color:var(--ink)}
 .defline .link{border:0; background:none; padding:0; color:var(--cinnamon); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px}
+.notes.shared{margin:0}
 .defdlg{width:min(560px, calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
   box-shadow:0 12px 40px rgba(29,33,41,.22); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
 .defdlg::backdrop{background:rgba(29,33,41,.28)}
@@ -242,6 +243,7 @@
           <button class="btn primary" id="rDo">Restore</button>
           <button class="btn" id="rNo">Discard</button>
         </div>
+        <section class="notes shared" id="segNotes" aria-label="Notes" hidden></section>
         <div class="ph"><h2>Segments <span class="count" id="segCount"></span></h2><span class="sum" id="segSum"></span>
           <button class="btn" id="setDef" disabled>Set default answers</button></div>
         <p class="defline" id="defLine" hidden><span id="defTxt"></span><button class="link" id="defClear" title="Stop filling these answers in">Clear</button></p>
@@ -273,8 +275,8 @@
       <span class="tgrp" id="gEnd" hidden><button class="nudge" data-edge="end" data-dir="-1" title="End 0.05 s earlier (Shift: 0.25 s)" aria-label="End earlier">−</button><input class="tf" id="dEnd" spellcheck="false" autocomplete="off" aria-label="Segment end" title="End (e.g. 14 or 0:14.000), Enter to apply"><button class="nudge" data-edge="end" data-dir="1" title="End 0.05 s later (Shift: 0.25 s)" aria-label="End later">+</button></span>
       <span class="dur" id="dDur" hidden></span></span>
       <span class="cl acl"><button class="btn" id="aPlay" title="Play this segment" aria-label="Play this segment" hidden>${I.play}<span class="bl">Play</span></button>
-      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split at playhead</span></button>
-      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge with next</span></button>
+      <button class="btn" id="aSplit" title="Split this segment at the playhead" aria-label="Split at playhead" hidden>${I.split}<span class="bl">Split<span class="bx"> at playhead</span></span></button>
+      <button class="btn" id="aMerge" title="Join this segment with the next one" aria-label="Merge with next" hidden>${I.merge}<span class="bl">Merge<span class="bx"> with next</span></span></button>
       <button class="btn danger" id="aDel" title="Delete this segment (Undo brings it back)" aria-label="Delete" hidden>${I.del}<span class="bl">Delete</span></button></span>
       <span class="sep" aria-hidden="true"></span>
       <button class="icon" id="undo" title="Undo" aria-label="Undo">${I.undo}</button>
@@ -965,9 +967,12 @@
         taskView = f && f.task.length ? new CL.FormView($("taskForm"), { items: f.task, onChange: (name, v, o) => store && store.setField(null, name, v, o) }) : null;
         // The project's own instruction goes on its own line, below ours.
         $("segEmptyHelp").textContent = ((f && f.segmentHelp) || []).join(" ");
+        // The project's notes, once for all segments (above the list), not repeated in each segment.
+        CL.renderNotes($("segNotes"), f ? f.segment : []);
         segView = f
           ? new CL.FormView($("form"), {
               items: f.segment,
+              notes: $("segNotes"),
               onChange: (name, v, o) => store && store.selected && store.setField(store.selected, name, v, o),
               extras: { onReplay: play, loop: { get: loopOn, set: setLoop }, onNext: goNext, onBlur: () => store && store.flushTexts() },
             })

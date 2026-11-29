@@ -123,7 +123,8 @@ video:not([data-ready]){visibility:hidden}
 /* The form needs the room more than the video does. */
 @container app (max-width:1100px){ .body{grid-template-columns:minmax(0,1fr) minmax(360px,1.25fr)} .side{padding:14px 14px 0} }
 /* Segment actions as icons (their names stay in the tooltips). */
-@container app (max-width:1250px){ .segbar .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
+@container app (max-width:1250px){ .segbar .bx{display:none} }
+@container app (max-width:760px){ .segbar .bl{display:none} .segbar .acl .btn{padding-left:8px; padding-right:8px; gap:0} }
 @container app (max-width:760px){ .bar{gap:10px; padding:8px 10px} .ahead{display:none} .transport{padding:8px 10px} .lanes{padding:4px 10px 10px} .speed .sl{display:none} }
 /* Very narrow: the video on top, the form below it at full width. */
 @container app (max-width:640px){
@@ -304,7 +305,15 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
           delete mc.dataset.clOverflow;
         }
       }
-      if (visible) Object.assign(host.style, { left: r.left + "px", top: Math.max(0, r.top) + "px", width: r.width + "px", height: height + "px" });
+      // More room: also cover Label Studio's side panel docked right of the editor (Info / History /
+      // Regions, which our cards already show). Its Submit bar sits under the editor, so it stays
+      // visible; "Switch to native UI" shows the panel again.
+      let right = r.right;
+      for (const sp of document.querySelectorAll(".lsf-sidepanels__wrapper")) {
+        const s = sp.getBoundingClientRect();
+        if (s.width > 0 && s.left >= r.right - 4 && s.left - r.right < 48) right = Math.max(right, s.right);
+      }
+      if (visible) Object.assign(host.style, { left: r.left + "px", top: Math.max(0, r.top) + "px", width: right - r.left + "px", height: height + "px" });
       if (pillVisible) Object.assign(pill.style, { left: r.left + 16 + "px", top: r.bottom - 52 + "px" });
     };
     const ro = new ResizeObserver(() => place());
