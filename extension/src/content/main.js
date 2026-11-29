@@ -501,7 +501,8 @@
     const onOurs = inOverlay(e) || t === document.body || t === document.documentElement;
     if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
       let handled = true;
-      if (e.code === "Space") {
+      if (panel.dialogOpen && e.code !== "Escape") handled = false; // Space / arrows act on the dialog's buttons
+      else if (e.code === "Space") {
         if (!e.repeat) player.toggle();
         swallowSpaceUp = true;
       } else if (e.code === "ArrowLeft") player.seekBy(-5);
