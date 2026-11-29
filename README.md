@@ -58,13 +58,11 @@ Keys typed into text boxes stay in the text box, except Ctrl+Shift+A / S / D. Ot
   - stop Label Studio's draft auto-save;
   - parallel connections (1–4);
   - download the next 1 or 2 tasks ahead;
-  - editing options: the close-up waveform, the nudge steps for the − / + buttons, and the split gap;
-  - reload on code changes (for development only).
+  - editing options: the close-up waveform, the nudge steps for the − / + buttons, and the split gap.
 - **Saved videos:** see what is saved and how much space it uses; delete one or all. The oldest are removed automatically above the size limit.
 
 ## Development
 
 - Plain JavaScript, Manifest V3, no build step. Content scripts are in `extension/src/content`, the page bridge (which talks to Label Studio's annotation state) in `extension/src/page/bridge.js`, pure logic in `extension/src/shared`.
 - Tests: `node --test tests/*.test.js`
-- Auto-reload: turn on **Reload on code changes** in the popup, then after editing run `date +%s%N > extension/build-id.txt`. The extension reloads and refreshes Label Studio tabs (never while edits are still being written).
 - Icons: `python3 tools/make_icons.py extension/icons` (needs Pillow) draws the PNG icons to match `extension/icons/logo.svg`.

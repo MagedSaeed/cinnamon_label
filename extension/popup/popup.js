@@ -7,7 +7,6 @@ const DEFAULTS = {
   connections: 3,
   cacheLimitGB: 2,
   noDrafts: true,
-  devReload: false,
   prefetchNext: 1,
   closeUp: false,
   nudgeMs: 50,
@@ -41,7 +40,6 @@ selectTab(localStorage.getItem("clPopupTab") || "general");
 // ---------- settings (autosave) ----------
 function write(s) {
   el("enabled").checked = !!s.enabled;
-  el("devReload").checked = !!s.devReload;
   el("noDrafts").checked = !!s.noDrafts;
   el("closeUp").checked = !!s.closeUp;
   (document.querySelector(`input[name=prefetchNext][value="${s.prefetchNext}"]`) || document.querySelector('input[name=prefetchNext][value="1"]')).checked = true;
@@ -57,7 +55,6 @@ function write(s) {
 function read() {
   return {
     enabled: el("enabled").checked,
-    devReload: el("devReload").checked,
     noDrafts: el("noDrafts").checked,
     closeUp: el("closeUp").checked,
     prefetchNext: Number(document.querySelector("input[name=prefetchNext]:checked")?.value ?? DEFAULTS.prefetchNext),

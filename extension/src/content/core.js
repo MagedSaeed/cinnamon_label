@@ -13,7 +13,6 @@
     connections: 3, // parallel range requests per download (HTTP/1.1: 6 per site; keep room for the player and Label Studio's API)
     cacheLimitGB: 2,
     noDrafts: true, // pause Label Studio's draft auto-save (the server refuses it); we keep a local backup
-    devReload: false,
     prefetchNext: 1, // look-ahead: how many next unannotated tasks' videos to download (0 = off)
     closeUp: false, // a second, magnified waveform that follows the playhead (off: one whole-video waveform)
     nudgeMs: 50, // the -/+ buttons beside a segment's start and end

@@ -670,19 +670,6 @@
     );
 
     timers.push(setInterval(CL.guard(poll), 500));
-    // Development: lets the background reload the extension when its files change (opt-in).
-    timers.push(
-      setInterval(() => {
-        if (!CL.alive()) return;
-        try {
-          chrome.runtime.sendMessage({ type: "CL_DEV_TICK", dirty: storeDirty() }, (r) => {
-            if (chrome.runtime.lastError) return;
-            const host = document.getElementById("cinnamon-label-root");
-            if (host) host.dataset.dev = JSON.stringify(r || null); // visible in DevTools; nothing reads it
-          });
-        } catch (_) {}
-      }, 1500)
-    );
     poll();
   }
 
