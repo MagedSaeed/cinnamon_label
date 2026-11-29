@@ -19,6 +19,8 @@ let giveUp = null;
 let lastStatuses = {};
 let lastEntries = [];
 let confirmDone = 0;
+// "Click again" confirmations last this long, then the button goes back to normal.
+const CONFIRM_MS = 2000;
 
 // ---------- tabs ----------
 const TABS = ["general", "saved"];
@@ -119,10 +121,10 @@ async function queueDelete(keys) {
 
 let confirmAll = 0;
 el("deleteAll").addEventListener("click", () => {
-  if (Date.now() - confirmAll > 4000) {
+  if (Date.now() - confirmAll > CONFIRM_MS) {
     confirmAll = Date.now();
     el("deleteAll").textContent = "Click again to delete all";
-    setTimeout(() => (el("deleteAll").textContent = "Delete all saved videos"), 4000);
+    setTimeout(() => (el("deleteAll").textContent = "Delete all saved videos"), CONFIRM_MS);
     return;
   }
   confirmAll = 0;
@@ -138,15 +140,15 @@ function doneKeys() {
 function paintDeleteDone() {
   const n = doneKeys().length;
   el("deleteDone").hidden = !n || el("p-saved").hidden;
-  if (Date.now() - confirmDone > 4000) el("deleteDone").textContent = `Delete submitted (${n})`;
+  if (Date.now() - confirmDone > CONFIRM_MS) el("deleteDone").textContent = `Delete submitted (${n})`;
 }
 el("deleteDone").addEventListener("click", () => {
   const keys = doneKeys();
   if (!keys.length) return;
-  if (Date.now() - confirmDone > 4000) {
+  if (Date.now() - confirmDone > CONFIRM_MS) {
     confirmDone = Date.now();
     el("deleteDone").textContent = `Click again to delete ${keys.length}`;
-    setTimeout(paintDeleteDone, 4100);
+    setTimeout(paintDeleteDone, CONFIRM_MS + 50);
     return;
   }
   confirmDone = 0;
