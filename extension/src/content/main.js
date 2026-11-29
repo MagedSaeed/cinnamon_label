@@ -42,7 +42,15 @@
     }
     if (m.op === "annotationSaved") {
       // The user's Submit/Update/Skip went through: the local copy is no longer needed.
-      if (m.taskId != null) CL.backup.remove(m.taskId);
+      if (m.taskId != null) {
+        CL.backup.remove(m.taskId);
+        // The popup's Saved videos list shows it right away (it refreshes from the server later).
+        chrome.storage.local.get({ clTaskStatus: {} }, (o) => {
+          const all = o.clTaskStatus || {};
+          all[m.taskId] = { ...(all[m.taskId] || {}), status: m.skipped ? "skipped" : "submitted", at: Date.now() };
+          chrome.storage.local.set({ clTaskStatus: all });
+        });
+      }
       return;
     }
     if (m.op !== "waveformWanted") return;

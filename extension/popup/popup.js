@@ -124,28 +124,53 @@ el("deleteAll").addEventListener("click", () => {
   queueDelete(["*"]);
 });
 
-// Is the saved video's task already submitted? Asked from Label Studio (read-only), once per popup.
-const taskStatus = new Map(); // "base|id" -> Promise<{ status: "submitted" | "skipped" | "open", url } | null>
-function statusOf(key, taskId) {
+// Is the saved video's task already submitted? The last known answer is kept in
+// chrome.storage.local ("clTaskStatus", also set by the Label Studio tab the moment a Submit / Skip
+// goes through), so it shows at once; the server is asked again (read-only) in the background, two
+// tasks at a time, newest first: its connections are shared with the video downloads.
+const fresh = new Map(); // "base|id" -> Promise<{ status, url } | null>, asked once per popup
+let active = 0;
+const waiting = [];
+const limited = (fn) =>
+  new Promise((res) => {
+    const run = () => {
+      active++;
+      fn()
+        .then(res, () => res(null))
+        .finally(() => {
+          active--;
+          const next = waiting.shift();
+          if (next) next();
+        });
+    };
+    if (active < 2) run();
+    else waiting.push(run);
+  });
+const RECHECK_MS = 60 * 1000; // a status checked this recently isn't asked again
+function statusOf(key, taskId, known) {
   const base = key.split("/data/local-files")[0]; // e.g. https://annotation.dlnlp.ai/cinnamon
   const k = `${base}|${taskId}`;
-  if (!taskStatus.has(k)) {
-    taskStatus.set(
+  if (known && Date.now() - (known.at || 0) < RECHECK_MS && known.url) return Promise.resolve(known);
+  if (!fresh.has(k)) {
+    fresh.set(
       k,
-      fetch(`${base}/api/tasks/${taskId}`, { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((t) =>
-          !t
-            ? null
-            : {
-                status: t.total_annotations > 0 ? "submitted" : t.cancelled_annotations > 0 ? "skipped" : "open",
-                url: t.project != null ? `${base}/projects/${t.project}/data?task=${taskId}` : null,
-              }
-        )
-        .catch(() => null)
+      limited(() =>
+        fetch(`${base}/api/tasks/${taskId}`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((t) => {
+            if (!t) return null;
+            const info = {
+              status: t.total_annotations > 0 ? "submitted" : t.cancelled_annotations > 0 ? "skipped" : "open",
+              url: t.project != null ? `${base}/projects/${t.project}/data?task=${taskId}` : null,
+              at: Date.now(),
+            };
+            chrome.storage.local.get({ clTaskStatus: {} }, (o) => chrome.storage.local.set({ clTaskStatus: { ...(o.clTaskStatus || {}), [taskId]: info } }));
+            return info;
+          })
+      )
     );
   }
-  return taskStatus.get(k);
+  return fresh.get(k);
 }
 const STATUS_TEXT = { submitted: "Submitted", skipped: "Skipped", open: "Not submitted" };
 
@@ -159,6 +184,7 @@ async function renderSaved() {
   el("limitTxt").textContent = U.fmtBytes(limit);
   el("countTxt").textContent = entries.length ? `, ${entries.length} video${entries.length > 1 ? "s" : ""}` : "";
   el("usedBar").style.width = Math.min(100, (100 * used) / limit).toFixed(1) + "%";
+  const { clTaskStatus: statuses = {} } = await chrome.storage.local.get({ clTaskStatus: {} });
   const list = el("list");
   list.textContent = "";
   for (const [key, v] of entries) {
@@ -170,22 +196,33 @@ async function renderSaved() {
       const badge = document.createElement("span");
       badge.className = "status";
       name.append(" ", badge);
-      statusOf(key, v.taskId).then((info) => {
-        if (!info) return;
-        badge.textContent = STATUS_TEXT[info.status];
-        badge.dataset.s = info.status;
-        if (!info.url) return;
+      const known = statuses[v.taskId] || null;
+      const linkTo = (url) => {
+        if (!url || name.querySelector("a.task")) return;
         // The task name opens the task in a new tab.
         const a = document.createElement("a");
         a.className = "task";
-        a.href = info.url;
+        a.href = url;
         a.textContent = `Task ${v.taskId}`;
         a.title = "Open this task in a new tab";
         a.addEventListener("click", (e) => {
           e.preventDefault();
-          chrome.tabs.create({ url: info.url });
+          chrome.tabs.create({ url });
         });
         name.firstChild.replaceWith(a);
+      };
+      const paint = (info, stale) => {
+        badge.textContent = info ? STATUS_TEXT[info.status] : "Checking…";
+        badge.dataset.s = info ? info.status : "checking";
+        badge.classList.toggle("stale", !!(info && stale));
+        badge.title = !info ? "Asking Label Studio whether this task is submitted" : stale ? "Last known status; checking again" : "";
+      };
+      linkTo(v.url || (known && known.url)); // known without asking: shown at once
+      paint(known, true);
+      statusOf(key, v.taskId, known).then((info) => {
+        if (!info) return paint(known, false); // couldn't ask: keep what we knew
+        paint(info, false);
+        linkTo(info.url);
       });
     }
     const file = document.createElement("span");
@@ -207,7 +244,8 @@ async function renderSaved() {
   el("empty").hidden = entries.length > 0;
   el("deleteAll").disabled = entries.length === 0;
 }
-chrome.storage.onChanged.addListener((_c, area) => area === "local" && renderSaved());
+// Redraw when the saved videos change (not for the statuses this list itself stores).
+chrome.storage.onChanged.addListener((c, area) => area === "local" && (c.clCacheIndex || c.clCacheDeletes) && renderSaved());
 
 chrome.storage.sync.get(DEFAULTS, (s) => {
   write(s);

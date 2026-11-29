@@ -157,6 +157,9 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .list .status:empty { display: none; }
 .list .status[data-s="submitted"], .list .status[data-s="skipped"] { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .list .status[data-s="open"] { color: var(--accent); background: var(--accent-soft); }
+.list .status[data-s="checking"] { color: var(--muted); animation: pulse 1s ease-in-out infinite alternate; }
+.list .status.stale { opacity: .6; }
+@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
 .list .file { grid-column: 1; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .size { grid-column: 2; grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 .list .del { grid-column: 2; grid-row: 2; justify-self: end; }

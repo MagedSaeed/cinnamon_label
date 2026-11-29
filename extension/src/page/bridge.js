@@ -372,7 +372,9 @@
       const updated = /\/api\/annotations\/(\d+)\/?(?:\?|$)/.exec(url);
       if ((created && method === "POST") || (updated && (method === "PATCH" || method === "PUT"))) {
         const taskId = created ? Number(created[1]) : window.Htx && window.Htx.task ? window.Htx.task.id : null;
-        p.then((r) => r && r.ok && post({ op: "annotationSaved", taskId })).catch(() => {});
+        const body = init && typeof init.body === "string" ? init.body : "";
+        const skipped = /"was_cancelled"\s*:\s*true/.test(body);
+        p.then((r) => r && r.ok && post({ op: "annotationSaved", taskId, skipped })).catch(() => {});
       }
     } catch (_) {}
     return p;
