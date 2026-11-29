@@ -33,6 +33,13 @@
 /* notes: help texts from the config, always visible, at the end of the form */
 .notes{display:flex; flex-direction:column; gap:8px; margin-top:12px}
 .notes h5{margin:0; font-size:13px; font-weight:650; color:var(--ink)}
+.notehead{display:flex; align-items:center; gap:6px; align-self:flex-start; margin:0; padding:2px 0; border:0; background:none; color:var(--ink); font-size:13px; font-weight:650; cursor:pointer}
+.notehead .nc{display:none; color:var(--muted); font-weight:500}
+.notehead svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); transition:transform .15s}
+.notes.folded .notehead svg{transform:rotate(-90deg)}
+.notes.folded .notehead .nc{display:inline}
+.notes.folded .help{display:none}
+@media (prefers-reduced-motion:reduce){.notehead svg{transition:none}}
 .notes .help{padding:10px 14px; border-left:4px solid var(--cinnamon); border-radius:0 8px 8px 0; color:var(--ink); background:#fbf3ee;
   font-size:14px; line-height:1.65; transition:background .3s}
 .notes .help.flash{background:#f3dccd}
@@ -105,8 +112,31 @@
       p.dataset.t = text;
       container.append(p);
     }
-    if (seen.size) container.prepend(el("h5", null, "Notes"));
     container.hidden = !seen.size;
+    if (!seen.size) return;
+    // A header that folds / unfolds the notes; the choice is remembered in this browser.
+    const head = el("button", "notehead");
+    head.type = "button";
+    head.innerHTML = `<span class="nt">Notes</span><span class="nc"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    head.querySelector(".nc").textContent = `(${seen.size})`;
+    container.prepend(head);
+    const set = (folded) => {
+      container.classList.toggle("folded", folded);
+      head.setAttribute("aria-expanded", String(!folded));
+      head.title = folded ? "Show the notes" : "Hide the notes";
+    };
+    container._unfold = () => {
+      if (!container.classList.contains("folded")) return;
+      set(false);
+      chrome.storage.local.set({ clNotesFolded: false });
+    };
+    CL.on(head, "click", () => {
+      const folded = !container.classList.contains("folded");
+      set(folded);
+      chrome.storage.local.set({ clNotesFolded: folded });
+    });
+    set(false);
+    chrome.storage.local.get({ clNotesFolded: false }, (o) => set(!!o.clNotesFolded));
   };
 
   CL.FormView = class FormView {
@@ -255,6 +285,7 @@
         btn.title = "See the note below";
         btn.setAttribute("aria-label", `Note about ${row.label}`);
         CL.on(btn, "click", () => {
+          if (shared && this.sharedNotes._unfold) this.sharedNotes._unfold(); // a folded note opens first
           help.scrollIntoView({ block: "nearest", behavior: "smooth" });
           help.classList.add("flash");
           setTimeout(() => help.classList.remove("flash"), 1200);
