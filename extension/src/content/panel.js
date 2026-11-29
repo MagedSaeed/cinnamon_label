@@ -412,22 +412,34 @@
     // ---- Set default: a dialog where the user picks default answers for the dialect, micro-dialect
     // and code-switching questions. Whenever a segment is opened, those questions it hasn't answered
     // yet are filled with them (answers it already has are never changed). Per project, in this browser.
-    const PROJECT = (location.pathname.match(/\/projects\/(\d+)/) || [])[1] || "";
+    // The project open right now (Label Studio is a single-page app: it changes without a reload).
+    const project = () => (location.pathname.match(/\/projects\/(\d+)/) || [])[1] || "";
     let defaults = null; // { fieldName: value } in form order, or null
+    let defaultsFor = null; // the project they were loaded for
     const useDefaults = (d) => {
       defaults = d && Object.keys(d).length ? d : null;
       if (api) api.render();
     };
-    const saveDefaults = (d) =>
+    const saveDefaults = (d) => {
+      const p = project();
+      if (!p) return;
       chrome.storage.local.get({ clDefaults: {} }, (o) => {
         const all = o.clDefaults || {};
-        if (d) all[PROJECT] = d;
-        else delete all[PROJECT];
+        if (d) all[p] = d;
+        else delete all[p];
         chrome.storage.local.set({ clDefaults: all });
       });
-    chrome.storage.local.get({ clDefaults: {} }, (o) => useDefaults((o.clDefaults || {})[PROJECT] || null));
+    };
+    // (Re)load the defaults of the current project; called when a project's form is set up.
+    const loadDefaults = () => {
+      const p = project();
+      defaultsFor = p;
+      defaults = null;
+      if (!p) return;
+      chrome.storage.local.get({ clDefaults: {} }, (o) => defaultsFor === p && useDefaults((o.clDefaults || {})[p] || null));
+    };
     chrome.storage.onChanged.addListener((ch, area) => {
-      if (area === "local" && ch.clDefaults) useDefaults((ch.clDefaults.newValue || {})[PROJECT] || null); // set in another tab
+      if (area === "local" && ch.clDefaults && defaultsFor) useDefaults((ch.clDefaults.newValue || {})[defaultsFor] || null); // set in another tab
     });
     const defItems = () => (form ? CFG.defaultFields(form.segment) : []);
     const shown = (v) => [].concat(v).filter((x) => x != null && String(x).trim() !== "");
@@ -437,24 +449,28 @@
         .filter((it) => d && shown(d[it.name]).length)
         .map((it) => `${labelOf(it)}: ${shown(d[it.name]).join(", ")}`)
         .join("; ");
-    // Fill the open segment's unanswered default questions, in form order (the dialect first: the
-    // micro-dialect question only shows once it is set). Hidden questions are left alone.
+    // Fill an empty segment (a new one, or one with no answers at all) with the defaults, in form
+    // order (the dialect first: the micro-dialect question only shows once it is set), as one undo
+    // step. A segment that has any answer is left exactly as it is. Hidden questions are skipped.
+    const isEmptySeg = (g) => !Object.values((g && g.fields) || {}).some((x) => shown(x).length);
     const fillDefaults = (g) => {
-      if (!defaults || !g || !editable() || !store) return;
+      if (!defaults || defaultsFor !== project() || !g || !editable() || !store || g.readonly || !isEmptySeg(g)) return;
       const v = values(g);
+      const fields = [];
       for (const it of defItems()) {
         const d = defaults[it.name];
-        if (!shown(d).length || shown(v[it.name]).length || !CFG.isVisible(it, v)) continue;
-        store.setField(g.id, it.name, d);
+        if (!shown(d).length || !CFG.isVisible(it, v)) continue;
+        fields.push({ id: g.id, name: it.name, value: d });
         v[it.name] = d;
       }
+      if (fields.length) store.apply({ create: [], update: [], remove: [], fields }).catch(CL.warn);
     };
     // The dialog: the same questions as the form (with their headers), answered into a draft.
     const dlg = document.createElement("dialog");
     dlg.className = "defdlg";
     dlg.innerHTML = `<form method="dialog" class="dlgin">
         <h3>Default answers</h3>
-        <p class="dsub">Whenever you open a segment, these questions are filled with your answers below if the segment hasn't answered them yet. Answers a segment already has stay as they are.</p>
+        <p class="dsub">New segments, and segments with no answers yet, start with these answers when you open them. Segments that already have answers are never changed.</p>
         <div id="defForm"></div>
         <div class="dbtns"><button type="button" class="btn" id="defNone">Clear defaults</button><span class="sp"></span><button type="button" class="btn" id="defCancel">Cancel</button><button type="button" class="btn primary" id="defSave">Save</button></div>
       </form>`;
@@ -916,6 +932,9 @@
         ui = u;
       },
       // Esc outside text fields: cancel "Add segment". Returns true if something was cancelled.
+      closeDialogs() {
+        closeDefaults();
+      },
       get dialogOpen() {
         return dlg.open;
       },
@@ -927,7 +946,9 @@
         return true;
       },
       setForm(f) {
+        closeDefaults();
         form = f;
+        loadDefaults(); // this project's defaults
         const links = linksEl;
         links.textContent = "";
         for (const l of (f && f.links) || []) {
@@ -954,6 +975,7 @@
         api.render();
       },
       setStore(s) {
+        closeDefaults();
         store = s;
         marking = null;
         timeline.marking = null;
@@ -995,7 +1017,7 @@
         const defOk = defItems().length > 0;
         $("setDef").hidden = !defOk;
         $("setDef").disabled = !canEdit;
-        $("setDef").title = "Pick default answers for the dialect, micro-dialect and code-switching questions. Opening a segment fills the ones it hasn't answered.";
+        $("setDef").title = "Pick default answers for the dialect, micro-dialect and code-switching questions. New or empty segments start with them.";
         $("defLine").hidden = !defOk || !defaults;
         if (defaults) {
           const b = document.createElement("b");

@@ -102,6 +102,7 @@
     makeStore() {
       if (this.store) this.store.destroy();
       this.store = new CL.SegmentStore({
+        taskId: this.taskId,
         onChange: (s) => {
           if (this.dead) return;
           ui.timeline.invalidate();
@@ -439,6 +440,7 @@
   }
 
   function setMode(mode) {
+    if (panel) panel.closeDialogs(); // a modal left open over a hidden editor would block the page
     CL.setMode(mode);
     if (mode === "native") {
       player && player.v.pause();
@@ -552,10 +554,20 @@
     const b = el && el.closest ? el.closest("button") : null;
     if (!b) return false;
     const text = (b.innerText || b.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-    return /^(submit|update|complete)\b/.test(text);
+    return /^(submit|update|complete|skip|accept|fix)\b/.test(text);
   };
   const storeDirty = () => !!(task && task.store && task.store.dirty);
+  let warnedError = null; // the failed-write message already shown at a Submit click
   function holdSubmitIfDirty(e) {
+    const st = task && task.store;
+    // A write that failed: say so once; a second click goes through (the user has been told).
+    if (st && !st.dirty && st.status === "error" && warnedError !== st.error) {
+      warnedError = st.error;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ui.toast(`An edit didn't reach Label Studio (${st.error}). Check the segment, then press the button again to continue.`);
+      return true;
+    }
     if (!storeDirty()) return false;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -606,6 +618,9 @@
 
     CL.onFail(() => {
       failedTaskId = task ? task.taskId : failedTaskId;
+      try {
+        panel.closeDialogs();
+      } catch (_) {}
       try {
         unparkNativeMedia();
       } catch (_) {}

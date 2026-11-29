@@ -201,6 +201,14 @@
     };
   }
 
+  // Every write names the task it was made for. If another task is open by the time it arrives
+  // (the user moved on while it waited), it is refused rather than applied to the wrong task.
+  function guardTask(expect) {
+    if (!expect || expect.taskId == null) return;
+    const t = window.Htx && window.Htx.task;
+    if (!t || t.id !== expect.taskId) throw new Error("A different task is open now, so this edit was not applied.");
+  }
+
   function guardWritable(a) {
     if (!a) throw new Error("No annotation is open.");
     if (a.readonly || (typeof a.isReadOnly === "function" && a.isReadOnly())) throw new Error("This annotation is read-only.");
@@ -222,7 +230,8 @@
   }
 
   // plan: { create: [{start,end, copyFrom?}], update: [{id,start,end}], remove: [id], fields?: [{id|createIndex, name, value}] }
-  function applyPlan(plan) {
+  function applyPlan(plan, expect) {
+    guardTask(expect);
     const a = ann();
     const tags = guardWritable(a);
     keepDraftsPaused();
@@ -283,7 +292,8 @@
     return { created, state: readSegments() };
   }
 
-  function setField({ id, name, value }) {
+  function setField({ id, name, value, expect }) {
+    guardTask(expect);
     const a = ann();
     const tags = guardWritable(a);
     const r = findRegion(a, tags, id);
@@ -293,7 +303,8 @@
   }
 
   // Whole-task field. value: array (choices) or string (text); empty clears it.
-  function setTaskField({ name, value }) {
+  function setTaskField({ name, value, expect }) {
+    guardTask(expect);
     const a = ann();
     guardWritable(a);
     const tag = a.names.get(name);
@@ -424,7 +435,7 @@
         case "segments":
           return reply(m.id, true, readSegments());
         case "applyPlan":
-          return reply(m.id, true, applyPlan(m.args.plan));
+          return reply(m.id, true, applyPlan(m.args.plan, m.args.expect));
         case "setField":
           keepDraftsPaused(); // before the change, so no draft save is scheduled
           return reply(m.id, true, setField(m.args));

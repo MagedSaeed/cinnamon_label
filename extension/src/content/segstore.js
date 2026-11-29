@@ -12,8 +12,9 @@
   const TEXT_DEBOUNCE = 350;
 
   CL.SegmentStore = class SegmentStore {
-    constructor({ onChange }) {
+    constructor({ onChange, taskId = null }) {
       this.onChange = onChange || (() => {});
+      this.expect = { taskId }; // sent with every write: the bridge refuses it if another task is open
       this.supported = false;
       this.readOnly = false;
       this.segments = [];
@@ -101,7 +102,7 @@
       this.segments = preview.map((g) => ({ ...g, fields: (before.find((b) => b.id === g.id) || {}).fields || {} }));
       this._emit();
       const res = await this._write(
-        () => CL.page("applyPlan", { plan }, 8000),
+        () => CL.page("applyPlan", { plan, expect: this.expect }, 8000),
         (r) => {
           // Read-back check: every update landed at the planned times, every removal is gone.
           for (const u of plan.update) {
@@ -130,7 +131,7 @@
         if (g) g.fields = { ...g.fields, [name]: local };
       }
       if (!text) {
-        this._write(() => (id == null ? CL.page("setTaskField", { name, value }) : CL.page("setField", { id, name, value })));
+        this._write(() => (id == null ? CL.page("setTaskField", { name, value, expect: this.expect }) : CL.page("setField", { id, name, value, expect: this.expect })));
         this._emit();
         return;
       }
@@ -149,7 +150,7 @@
       clearTimeout(t.timer);
       this._textTimers.delete(k);
       return this._write(
-        () => (t.id == null ? CL.page("setTaskField", { name: t.name, value: t.value }) : CL.page("setField", { id: t.id, name: t.name, value: t.value })),
+        () => (t.id == null ? CL.page("setTaskField", { name: t.name, value: t.value, expect: this.expect }) : CL.page("setField", { id: t.id, name: t.name, value: t.value, expect: this.expect })),
         (r) => {
           const fields = t.id == null ? r.state.taskFields : (r.state.segments.find((x) => x.id === t.id) || {}).fields;
           const got = fields && fields[t.name] ? [].concat(fields[t.name]).join("") : "";
