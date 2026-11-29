@@ -197,3 +197,10 @@ body:not(.ready) *, body:not(.ready) *::before, body:not(.ready) *::after { tran
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
+
+/* "Click again" confirm: a line under the button shrinks away while the second click still counts. */
+.link.arming { position: relative; }
+.link.arming::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 2px; border-radius: 1px; background: currentColor;
+  transform-origin: left; animation: confirm-run var(--confirm, 2s) linear forwards; }
+@keyframes confirm-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .link.arming::after { animation: none; display: none; } }

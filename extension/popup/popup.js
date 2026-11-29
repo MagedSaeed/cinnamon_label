@@ -119,15 +119,28 @@ async function queueDelete(keys) {
   flash(all ? "All saved videos deleted" : "Deleted");
 }
 
+// Shows the confirm window running out: a line under the button that shrinks away (popup.css).
+function arm(btn, on) {
+  btn.classList.remove("arming");
+  if (!on) return;
+  void btn.offsetWidth; // restart the animation on a repeat
+  btn.style.setProperty("--confirm", CONFIRM_MS + "ms");
+  btn.classList.add("arming");
+}
 let confirmAll = 0;
 el("deleteAll").addEventListener("click", () => {
   if (Date.now() - confirmAll > CONFIRM_MS) {
     confirmAll = Date.now();
     el("deleteAll").textContent = "Click again to delete all";
-    setTimeout(() => (el("deleteAll").textContent = "Delete all saved videos"), CONFIRM_MS);
+    arm(el("deleteAll"), true);
+    setTimeout(() => {
+      el("deleteAll").textContent = "Delete all saved videos";
+      arm(el("deleteAll"), false);
+    }, CONFIRM_MS);
     return;
   }
   confirmAll = 0;
+  arm(el("deleteAll"), false);
   el("deleteAll").textContent = "Delete all saved videos";
   queueDelete(["*"]);
 });
@@ -140,7 +153,10 @@ function doneKeys() {
 function paintDeleteDone() {
   const n = doneKeys().length;
   el("deleteDone").hidden = !n || el("p-saved").hidden;
-  if (Date.now() - confirmDone > CONFIRM_MS) el("deleteDone").textContent = `Delete submitted (${n})`;
+  if (Date.now() - confirmDone > CONFIRM_MS) {
+    el("deleteDone").textContent = `Delete submitted (${n})`;
+    arm(el("deleteDone"), false);
+  }
 }
 el("deleteDone").addEventListener("click", () => {
   const keys = doneKeys();
@@ -148,10 +164,12 @@ el("deleteDone").addEventListener("click", () => {
   if (Date.now() - confirmDone > CONFIRM_MS) {
     confirmDone = Date.now();
     el("deleteDone").textContent = `Click again to delete ${keys.length}`;
+    arm(el("deleteDone"), true);
     setTimeout(paintDeleteDone, CONFIRM_MS + 50);
     return;
   }
   confirmDone = 0;
+  arm(el("deleteDone"), false);
   queueDelete(keys);
   flash(`Deleted ${keys.length} submitted video${keys.length === 1 ? "" : "s"}`);
 });

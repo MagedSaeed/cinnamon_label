@@ -18,7 +18,7 @@ test("the popup starts and lists saved videos", async () => {
       append(...c) { this.children.push(...c); if (!this.firstChild) this.firstChild = c[0]; }, appendChild(c) { this.append(c); return c; },
       prepend() {}, replaceChildren() {}, replaceWith() {}, remove() {}, focus() {},
       querySelector() { return mk("q"); }, querySelectorAll() { return []; }, closest() { return null; },
-      getBoundingClientRect() { return { left: 0, top: 0, width: 10, height: 10, bottom: 10, right: 10 }; },
+      get offsetWidth() { return 10; }, getBoundingClientRect() { return { left: 0, top: 0, width: 10, height: 10, bottom: 10, right: 10 }; },
     };
     return e;
   };
