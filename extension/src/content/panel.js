@@ -94,6 +94,7 @@
 /* Opening a segment: its form eases in rather than popping. */
 @keyframes clOpen{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
 .card.open #detail{animation:clOpen .2s ease-out}
+.cfold{overflow:hidden; pointer-events:none; transition:height .22s ease-in, opacity .18s ease-in}
 @media (prefers-reduced-motion: reduce){.card.open #detail{animation:none}}
 .ch .sub .tag[data-d]{font-weight:600}
 .ch .sub .tag[data-d="0"]{--dc:#0f6b5c; --db:#e2f3ef; --dl:#a9d8cc}
@@ -860,6 +861,30 @@
       await store.apply(r.plan, { select: g.id });
       flash("Merged; transcripts joined.");
     });
+    // Closing a card: a copy of its form stays in place for a moment and folds to nothing (the real
+    // form moves on right away). Skipped with reduced motion.
+    function foldAway(body) {
+      const d = $("detail");
+      const h = d.offsetHeight;
+      if (!h || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const copy = d.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); // ids must stay unique
+      const src = d.querySelectorAll("textarea, input");
+      copy.querySelectorAll("textarea, input").forEach((x, i) => src[i] && (x.value = src[i].value)); // typed text isn't cloned
+      const ghost = document.createElement("div");
+      ghost.className = "cfold";
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.style.height = h + "px";
+      ghost.append(copy);
+      body.append(ghost);
+      requestAnimationFrame(() => {
+        ghost.style.height = "0px";
+        ghost.style.opacity = "0";
+      });
+      setTimeout(() => ghost.remove(), 260);
+    }
+
     // Delete the open segment (toolbar button, or the card's own). Undo brings it back.
     const deleteSel = async () => {
       const g = sel();
@@ -1169,6 +1194,12 @@
         }
         syncRange();
 
+        // A card that closes (or hands its form to another) folds up smoothly instead of snapping shut.
+        {
+          const from = $("detail").parentElement;
+          const to = g && cards.get(g.id);
+          if (from && from !== $("holder") && (!to || from !== to.body)) foldAway(from);
+        }
         // the open card holds the form
         if (g) {
           const c = cards.get(g.id);

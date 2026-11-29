@@ -503,6 +503,12 @@
     if (inOverlay(e) && CL.isTypingTarget(t)) {
       const h = CL.fieldKeys.get(t);
       if (h) h(e);
+      // Esc in a text box: leave the box (its text is saved on blur); the next Esc closes the card.
+      // Boxes with their own Esc (time fields: undo the typed value) have left already.
+      if (e.key === "Escape" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && t.getRootNode().activeElement === t) {
+        e.preventDefault();
+        t.blur();
+      }
       e.stopImmediatePropagation();
       return;
     }

@@ -47,7 +47,7 @@ The **?** button next to the Cinnamon Label name in the editor's header (or the 
 | --- | --- |
 | Space | Play / pause |
 | ← / → | Back / forward 5 seconds |
-| Esc | Cancel **Mark segment** / **Draw segment**, or unselect the segment |
+| Esc | Cancel **Mark segment** / **Draw segment**, or close the open segment. In a text box, the first Esc leaves the box (the text is kept) and the second closes the segment |
 | Ctrl+Shift+A / S / D (⌘⇧ on a Mac) | Back 2 seconds / play-pause / forward 2 seconds, also while typing |
 | Ctrl (⌘) + drag | Move a whole segment |
 
