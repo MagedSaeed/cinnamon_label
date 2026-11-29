@@ -94,9 +94,27 @@
     return { s: savedTasks.has(id) ? "saved" : "get" };
   }
 
+  // Statuses of saved videos' tasks, as the list shows them: kept for the popup's Saved videos
+  // tab, so it can show them without asking the server. Written only when one changes.
+  const known = new Map(); // id -> status already recorded
+  function recordStatuses(status) {
+    const changed = Object.entries(status || {}).filter(([id, s]) => savedTasks.has(Number(id)) && known.get(id) !== s);
+    if (!changed.length) return;
+    const m = location.pathname.match(/^(.*?)\/projects\/(\d+)/);
+    chrome.storage.local.get({ clTaskStatus: {} }, (o) => {
+      const all = o.clTaskStatus || {};
+      for (const [id, s] of changed) {
+        known.set(id, s);
+        all[id] = { ...(all[id] || {}), status: s, at: Date.now(), url: m ? `${location.origin}${m[1]}/projects/${m[2]}/data?task=${id}` : (all[id] || {}).url || null };
+      }
+      chrome.storage.local.set({ clTaskStatus: all });
+    });
+  }
+
   async function paint() {
-    await CL.page("tagRows").catch(() => 0);
+    const tagged = await CL.page("tagRows").catch(() => null);
     if (!timer) return; // stopped meanwhile
+    if (tagged && tagged.status) recordStatuses(tagged.status);
     for (const { cell, id } of rows()) {
       let b = cell.querySelector(".cl-dl");
       if (!b) {

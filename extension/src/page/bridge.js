@@ -34,8 +34,11 @@
   };
   // The task id of each row in Label Studio's task list, copied onto the row as data-cl-task (the
   // list doesn't always show an ID column). Read from React's props; read-only.
+  // Also returns each visible task's status, from the list's own data (no request):
+  // { n, status: { id: "submitted" | "skipped" | "open" } }.
   function tagRows() {
     let n = 0;
+    const status = {};
     for (const row of document.querySelectorAll(".lsf-table-row")) {
       const fk = Object.keys(row).find((k) => k.startsWith("__reactFiber"));
       let f = fk ? row[fk] : null;
@@ -43,12 +46,15 @@
         const id = f.memoizedProps && f.memoizedProps.data && f.memoizedProps.data.id;
         if (typeof id === "number") {
           if (row.dataset.clTask !== String(id)) row.dataset.clTask = String(id);
+          const d = f.memoizedProps.data;
+          if (typeof d.total_annotations === "number")
+            status[id] = d.total_annotations > 0 ? "submitted" : d.cancelled_annotations > 0 ? "skipped" : "open";
           n++;
           break;
         }
       }
     }
-    return n;
+    return { n, status };
   }
 
   const isWaveformRequest = (url) => /[?&]lsref=1(&|$)/.test(url) && /\/data\/local-files\//.test(url);

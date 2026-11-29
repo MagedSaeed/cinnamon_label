@@ -146,16 +146,18 @@ const limited = (fn) =>
     if (active < 2) run();
     else waiting.push(run);
   });
-const RECHECK_MS = 60 * 1000; // a status checked this recently isn't asked again
+// A status only changes on a Submit / Skip, which the Label Studio tab records at once (and its
+// task list keeps statuses up to date too), so a known one is only rechecked when it's old.
+const RECHECK_MS = 6 * 3600 * 1000;
 function statusOf(key, taskId, known) {
   const base = key.split("/data/local-files")[0]; // e.g. https://annotation.dlnlp.ai/cinnamon
   const k = `${base}|${taskId}`;
-  if (known && Date.now() - (known.at || 0) < RECHECK_MS && known.url) return Promise.resolve(known);
+  if (known && Date.now() - (known.at || 0) < RECHECK_MS) return Promise.resolve(known);
   if (!fresh.has(k)) {
     fresh.set(
       k,
       limited(() =>
-        fetch(`${base}/api/tasks/${taskId}`, { credentials: "include" })
+        fetch(`${base}/api/tasks/${taskId}`, { credentials: "include", signal: AbortSignal.timeout(20000) })
           .then((r) => (r.ok ? r.json() : null))
           .then((t) => {
             if (!t) return null;
@@ -211,16 +213,24 @@ async function renderSaved() {
         });
         name.firstChild.replaceWith(a);
       };
-      const paint = (info, stale) => {
-        badge.textContent = info ? STATUS_TEXT[info.status] : "Checking…";
-        badge.dataset.s = info ? info.status : "checking";
+      // failed: the server couldn't be asked (busy with downloads, or signed out) and nothing is known.
+      const paint = (info, stale, failed) => {
+        badge.textContent = info ? STATUS_TEXT[info.status] : failed ? "Unknown" : "Checking…";
+        badge.dataset.s = info ? info.status : failed ? "unknown" : "checking";
         badge.classList.toggle("stale", !!(info && stale));
-        badge.title = !info ? "Asking Label Studio whether this task is submitted" : stale ? "Last known status; checking again" : "";
+        badge.title = info
+          ? stale
+            ? "Last known status; checking again"
+            : ""
+          : failed
+            ? "Couldn't ask Label Studio right now. Opening the task list in Label Studio fills this in."
+            : "Asking Label Studio whether this task is submitted";
       };
       linkTo(v.url || (known && known.url)); // known without asking: shown at once
-      paint(known, true);
+      const recent = known && Date.now() - (known.at || 0) < RECHECK_MS;
+      paint(known, !recent);
       statusOf(key, v.taskId, known).then((info) => {
-        if (!info) return paint(known, false); // couldn't ask: keep what we knew
+        if (!info) return paint(known, false, true); // couldn't ask: keep what we knew
         paint(info, false);
         linkTo(info.url);
       });
