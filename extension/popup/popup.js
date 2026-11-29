@@ -131,7 +131,10 @@ el("deleteAll").addEventListener("click", () => {
 });
 
 // Delete the saved videos of submitted tasks (they're no longer needed). Click twice to confirm.
-const doneKeys = () => lastEntries.filter(([, v]) => v.taskId != null && (lastStatuses[v.taskId] || {}).status === "submitted").map(([k]) => k);
+// (A function declaration: the tab switcher runs at startup, before later consts exist.)
+function doneKeys() {
+  return lastEntries.filter(([, v]) => v.taskId != null && (lastStatuses[v.taskId] || {}).status === "submitted").map(([k]) => k);
+}
 function paintDeleteDone() {
   const n = doneKeys().length;
   el("deleteDone").hidden = !n || el("p-saved").hidden;
