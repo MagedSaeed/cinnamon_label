@@ -71,7 +71,7 @@
 .keyhint{margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.6}
 .keyhint kbd{padding:0 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; background:var(--surface); color:var(--muted); font:inherit; font-size:11px}
 /* Loop: a round button in a rail under the card's play button, in the same column */
-.tbar .loop{display:flex; align-items:center; gap:6px; margin-right:auto; padding-left:4px; font-size:13px; color:var(--ink); cursor:pointer}
+.loop{display:flex; align-items:center; gap:6px; padding-left:4px; font-size:13px; color:var(--ink); cursor:pointer}
 .hasrail{display:grid; grid-template-columns:34px minmax(0,1fr); column-gap:14px}
 .hasrail > :not(.rail){grid-column:2}
 .rail{grid-column:1; grid-row:1 / span 9; align-self:stretch; margin:-12px 0 -14px -14px; padding:6px 4px 0 8px; display:flex; flex-direction:column;
@@ -258,13 +258,17 @@
         this.el.prepend(rail);
       }
       this.nodes.push({ root: wrap, update: () => groups.forEach((g) => (g.hidden = [...g.children].every((c) => c.hidden))) });
-      // A last row of its own: Replay segment (while the transcript box, which has its own, is hidden)
-      // and Next segment at the right. Always in the same place, after every question.
+      // A last row of its own: Replay segment and the Loop switch on the left, Next segment at the
+      // right. Always there, after every question (whether or not the transcript box shows).
       if (this.extras.onNext || this.extras.onReplay) {
         const foot = el("div", "ffoot");
-        let rep = null;
-        if (this.extras.onReplay) {
-          rep = el("button", "btn");
+        const tcard = this.nodes.find((n) => n.big);
+        const moved = tcard && tcard.bar && tcard.bar.children.length ? [...tcard.bar.children] : null;
+        if (moved) {
+          foot.append(...moved); // the transcript box's Replay + Loop (same buttons, same handlers)
+          tcard.bar.remove();
+        } else if (this.extras.onReplay) {
+          const rep = el("button", "btn"); // no transcript box: Replay goes here directly
           rep.type = "button";
           rep.title = "Play this segment again";
           rep.innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>Replay segment`;
@@ -280,13 +284,6 @@
           foot.append(next);
         }
         this.el.appendChild(foot);
-        const tcard = this.nodes.find((n) => n.big);
-        this.nodes.push({
-          root: foot,
-          update: () => {
-            if (rep) rep.hidden = !!(tcard && !tcard.root.hidden); // the transcript box shows its own
-          },
-        });
       }
       if (!this.sharedNotes && notes.children.length > 1) {
         this.el.appendChild(notes);
@@ -458,6 +455,7 @@
           big: true,
           input,
           rctl: rctl.children.length ? rctl : null,
+          bar, // Replay segment + Loop: _build moves them into the form's last row
           update: (values) => {
             root.hidden = !vis(values);
             const v = textValue(values[it.name]);
