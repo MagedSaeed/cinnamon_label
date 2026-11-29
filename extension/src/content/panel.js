@@ -470,7 +470,35 @@
         fields.push({ id: g.id, name: it.name, value: d });
         v[it.name] = d;
       }
+      if (!fields.length) return;
+      const st = store;
+      st.apply({ create: [], update: [], remove: [], fields })
+        .then((ok) => {
+          if (ok && st === store) autoFilled.set(g.id, Object.fromEntries(fields.map((f) => [f.name, f.value])));
+        })
+        .catch(CL.warn);
+    };
+    // Answers the defaults filled in, per segment of the open task ({ id: { field: value } }), so
+    // clearing the defaults can take back exactly those (not answers the user chose or changed).
+    const autoFilled = new Map();
+    const same = (a, b) => shown(a).join("\u0001") === shown(b).join("\u0001");
+    // Remove the auto-filled answers still unchanged, as one undo step. Returns how many segments.
+    const unfillDefaults = () => {
+      if (!store || !editable()) return 0;
+      const fields = [];
+      const touched = new Set();
+      for (const [id, filled] of autoFilled) {
+        const g = store.byId(id);
+        if (!g) continue;
+        for (const [name, value] of Object.entries(filled)) {
+          if (!same((g.fields || {})[name], value)) continue; // changed by the user: theirs now
+          fields.push({ id, name, value: [] });
+          touched.add(id);
+        }
+      }
+      autoFilled.clear();
       if (fields.length) store.apply({ create: [], update: [], remove: [], fields }).catch(CL.warn);
+      return touched.size;
     };
     // The dialog: the same questions as the form (with their headers), answered into a draft.
     const dlg = document.createElement("dialog");
@@ -519,7 +547,8 @@
     const clearDefaults = () => {
       saveDefaults(null);
       useDefaults(null);
-      flash("Defaults cleared.");
+      const n = unfillDefaults();
+      flash(n ? `Defaults cleared, and taken out of ${n} segment${n === 1 ? "" : "s"} they filled in (answers you set yourself stay). Undo brings them back.` : "Defaults cleared.");
     };
     // In the dialog: clear, and stay open with the choices emptied (close with ✕ / Cancel / Esc).
     CL.on(dlg.querySelector("#defNone"), "click", () => {
@@ -992,6 +1021,7 @@
       },
       setStore(s) {
         closeDefaults();
+        autoFilled.clear(); // another task: those segments are gone
         store = s;
         marking = null;
         timeline.marking = null;
