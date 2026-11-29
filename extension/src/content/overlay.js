@@ -375,7 +375,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         <dt>Drag an edge</dt><dd>Move a start or end; it snaps to the playhead and neighbours (hold ${kb("Shift")} for no snapping)</dd>
         <dt>${kb(CL.MOVE_KEY)} + drag</dt><dd>Move a whole segment, keeping its length</dd>
         <dt>${kb("Shift")} + − / +</dt><dd>Nudge a start or end by a bigger step</dd>
-        <dt>${kb("Esc")}</dt><dd>Cancel Mark / Draw segment, or unselect the segment</dd>
+        <dt>${kb("Esc")}</dt><dd>Cancel Mark / Draw segment, or close the open segment (in a text box: the first Esc leaves the box, the second closes the segment)</dd>
       </dl>
       <h4>Good to know</h4>
       <ul>
