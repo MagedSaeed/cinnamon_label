@@ -58,7 +58,7 @@ video:not([data-ready]){visibility:hidden}
   border:1px solid #f0d48a; color:#6b4e00; font-size:12.5px; font-weight:500}
 .streamnote svg{width:14px; height:14px; flex:none; fill:none; stroke:#b7791f; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .side{border-left:1px solid var(--line); background:var(--surface); padding:18px; overflow:auto}
-.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0; container:side / inline-size}
+.side{display:flex; flex-direction:column; min-height:0; min-width:0; padding-bottom:0}
 /* Space under the last card when scrolled to the end (a scrolling flex column drops its bottom padding). */
 .side > *{flex-shrink:0} /* full height, so the side panel scrolls rather than squeezing it */
 .side::after{content:""; flex:0 0 24px}
@@ -342,6 +342,15 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     const ro = new ResizeObserver(() => place());
     window.addEventListener("resize", place);
     const placeTimer = setInterval(place, 500); // Label Studio panels can resize without a window resize
+
+    // A narrow side panel stacks the form's questions (label above answers). Set by a class from a
+    // ResizeObserver, not a CSS container query: a container around the form made the browser
+    // re-style the whole form on every layout (the clock changes every frame), ~150 ms a frame.
+    const sideRO = new ResizeObserver((entries) => {
+      const w = entries[0].contentRect.width;
+      $("side").classList.toggle("narrow", w > 0 && w <= 520);
+    });
+    sideRO.observe($("side"));
 
     // ---- Tips and shortcuts (the ? button in the header, or the ? key) ----
     const [kA, kS, kD] = CL.STEP_KEYS;
@@ -649,6 +658,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         if (api.timeline) api.timeline.destroy();
         clearInterval(placeTimer);
         ro.disconnect();
+        sideRO.disconnect();
         window.removeEventListener("resize", place);
         visible = false;
         place(); // give Label Studio's area its scrolling back

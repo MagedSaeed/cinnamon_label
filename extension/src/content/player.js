@@ -93,9 +93,12 @@
         });
       }
       const startedAt = performance.now();
+      // One watcher at a time: a newer playRange (Replay, Next segment, a card's ▶) retires this one,
+      // so they don't pile up on every frame during a long review.
+      const gen = (this._rangeGen = (this._rangeGen || 0) + 1);
       const watch = () => {
         const r = this._range;
-        if (!r) return;
+        if (!r || gen !== this._rangeGen) return;
         if (v.paused) {
           // play() may not have started yet; give up if it never does.
           if (performance.now() - startedAt > 3000) this._range = null;

@@ -635,8 +635,8 @@
         else if (c && t >= g.start && t < g.end) drawMini(c, g, t);
       }
       // The playing card's glow follows the loudness at the playhead (smoothed).
-      const pc = container.querySelector(".card.passing");
-      if (pc && !player.v.paused && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const pc = passingCard();
+      if (pc && !player.v.paused && !reduceMotion.matches) {
         const r = timeline.peaks(Math.max(0, t - 0.06), t + 0.06);
         const target = r ? Math.min(1, Math.sqrt(Math.max(r[1], -r[0]) * timeline.peakGain)) : 0;
         glowLvl += (target - glowLvl) * 0.18;
@@ -645,6 +645,9 @@
       if (!player.v.paused) miniRaf = requestAnimationFrame(miniTick);
     };
     let glowLvl = 0;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)"); // read once, stays live
+    let passingEl = null; // the card marked as playing (set by paintPassing)
+    const passingCard = () => (passingEl && passingEl.isConnected ? passingEl : null);
     for (const ev of ["play", "seeked", "timeupdate"]) CL.on(player.v, ev, () => miniRaf || (miniRaf = requestAnimationFrame(miniTick)));
     // As the audio decodes, the mini waveforms fill in.
     setInterval(() => {
@@ -665,10 +668,12 @@
       if (id === passingId) return;
       passingId = id;
       container.querySelectorAll(".card.passing").forEach((c) => c.classList.remove("passing"));
+      passingEl = null;
       if (id) {
         const card = [...container.querySelectorAll(".card")].find((c) => c.dataset.id === String(id));
         if (card) {
           card.classList.add("passing");
+          passingEl = card;
           card.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
       }

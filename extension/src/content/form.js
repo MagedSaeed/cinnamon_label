@@ -84,10 +84,8 @@
 .unsup{color:var(--muted); font-size:12.5px; padding-top:5px}
 .chip{white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis}
 /* A narrow side panel: each question's label goes above its answers, which then get the full width. */
-@container side (max-width:520px){
-  .card .q, #taskForm .q{grid-template-columns:minmax(0,1fr); row-gap:6px}
-  .card .lab, #taskForm .lab{min-height:0}
-}
+.side.narrow .card .q, .side.narrow #taskForm .q{grid-template-columns:minmax(0,1fr); row-gap:6px}
+.side.narrow .card .lab, .side.narrow #taskForm .lab{min-height:0}
 @media (prefers-reduced-motion:reduce){.sw, .sw::after{transition:none}}
 `;
 
