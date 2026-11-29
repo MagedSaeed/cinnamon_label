@@ -116,7 +116,10 @@ video:not([data-ready]){visibility:hidden}
 .speed input{width:56px; font:inherit; border:1px solid var(--cinnamon); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink); outline:none; box-shadow:0 0 0 3px var(--cinnamon-soft)}
 @media (prefers-reduced-motion:reduce){ .net .meter b{transition:none} }
 /* Tips and shortcuts */
-.bar .tipsbtn{width:28px; height:28px; padding:0; display:grid; place-items:center; border-radius:50%; font-weight:700; flex:none}
+.bar .tipsbtn{width:22px; height:22px; padding:0; display:grid; place-items:center; border-radius:50%; font-size:12px; font-weight:700; flex:none; margin-left:2px}
+.tips .about{margin:0 0 4px; font-size:13px; color:var(--muted)}
+.tips .about b{color:var(--ink)}
+.tips .ver{color:var(--faint); font-size:12px; font-weight:400; margin-left:6px}
 .tips{width:min(620px, calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
   box-shadow:0 12px 40px rgba(29,33,41,.22); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
 .tips::backdrop{background:rgba(29,33,41,.28)}
@@ -202,13 +205,12 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     const app = el(`
       <div class="app">
         <header class="bar">
-          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}"><span>Cinnamon Label</span></div>
+          <div class="brand"><img alt="" width="20" height="20" src="${chrome.runtime.getURL("icons/icon32.png")}"><span>Cinnamon Label</span><button class="ghost tipsbtn" id="tipsBtn" title="About Cinnamon Label, tips and keyboard shortcuts (?)" aria-label="About Cinnamon Label, tips and keyboard shortcuts" aria-haspopup="dialog">?</button></div>
           <div class="task" id="task"></div>
           <div class="spacer"></div>
           <span class="sync" id="sync" aria-live="polite"></span>
           <div class="net" id="net"><span class="txt" id="netTxt"></span><span class="meter"><b id="netBar"></b></span></div>
           <span class="ahead" id="ahead" hidden></span>
-          <button class="ghost tipsbtn" id="tipsBtn" title="Tips and keyboard shortcuts (?)" aria-label="Tips and keyboard shortcuts" aria-haspopup="dialog">?</button>
           <button class="ghost" id="native" title="Show Label Studio's own editor. Your work is kept.">Switch to native UI</button>
         </header>
         <div class="body">
@@ -348,7 +350,9 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     tips.className = "tips";
     tips.setAttribute("aria-labelledby", "tipsTitle");
     tips.innerHTML = `<div class="tin">
-      <div class="thd"><h3 id="tipsTitle">Tips and shortcuts</h3><button class="x" id="tipsX" aria-label="Close" title="Close (Esc)">×</button></div>
+      <div class="thd"><h3 id="tipsTitle">Cinnamon Label<span class="ver">version ${chrome.runtime.getManifest().version}</span></h3><button class="x" id="tipsX" aria-label="Close" title="Close (Esc)">×</button></div>
+      <p class="about">A smoother editor for Label Studio's video segmentation: one player with a waveform, segments you edit by dragging, and a roomy right-to-left transcript box. Videos are saved in this browser so they open instantly next time.</p>
+      <p class="about">Your edits go straight into Label Studio's annotation. <b>It never submits, updates or skips on its own:</b> that is always your own click on Label Studio's button. <b>Switch to native UI</b> shows Label Studio's own editor at any time; settings and saved videos are in the extension's icon in the toolbar.</p>
       <h4>Playback</h4>
       <dl>
         <dt>${kb("Space")}</dt><dd>Play / pause (when you're not typing)</dd>

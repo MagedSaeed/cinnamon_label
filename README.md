@@ -41,7 +41,7 @@ It only changes the page's interface. It edits the annotation inside Label Studi
 
 ## Keyboard
 
-The **?** button in the editor's header (or the **?** key) shows these shortcuts and a few tips.
+The **?** button next to the Cinnamon Label name in the editor's header (or the **?** key) shows a short description of the extension, these shortcuts and a few tips.
 
 | Key | Action |
 | --- | --- |
