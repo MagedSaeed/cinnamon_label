@@ -17,6 +17,11 @@
 .ph .count{color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
 .ph{align-items:center}
 .ph .sum{margin-left:auto; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+/* "Set default": the open segment's dialect answers become every new segment's starting answers */
+.ph #setDef{flex:none}
+.defline{display:flex; align-items:center; gap:8px; margin:-6px 0 0; font-size:12.5px; color:var(--muted)}
+.defline b{font-weight:600; color:var(--ink)}
+.defline .link{border:0; background:none; padding:0; color:var(--cinnamon); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px}
 .icon{width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); padding:0; flex:none}
 .icon svg, .btn svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .icon:disabled{opacity:.35; cursor:default}
@@ -109,6 +114,7 @@
 .btn.marking::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--err); animation:pulse 1s ease-in-out infinite alternate}
 .btn.arming{background:#fff; border-color:var(--cinnamon); color:var(--cinnamon)}
 /* Add segment + its mode menu (opens upwards: the bar is at the bottom) */
+.markgrp{display:inline-flex; align-items:center; gap:6px; flex:none}
 .addgrp{position:relative; display:inline-flex; flex:none}
 .addgrp #aAdd:not([data-solo]){border-top-right-radius:0; border-bottom-right-radius:0}
 .addgrp #aMode{width:24px; padding:0; justify-content:center; border-top-left-radius:0; border-bottom-left-radius:0; border-left:1px solid rgba(255,255,255,.3)}
@@ -218,13 +224,18 @@
           <button class="btn primary" id="rDo">Restore</button>
           <button class="btn" id="rNo">Discard</button>
         </div>
-        <div class="ph"><h2>Segments <span class="count" id="segCount"></span></h2><span class="sum" id="segSum"></span></div>
+        <div class="ph"><h2>Segments <span class="count" id="segCount"></span></h2><span class="sum" id="segSum"></span>
+          <button class="btn" id="setDef" disabled>Set default</button></div>
+        <p class="defline" id="defLine" hidden><span id="defTxt"></span><button class="link" id="defClear" title="New segments start with no answers again">Clear</button></p>
         <div class="cards" id="cards" role="list" aria-label="Segments"></div>
         <p class="empty" id="segEmpty"><span id="segEmptyMain">${EMPTY}</span><span class="help2" id="segEmptyHelp"></span></p>
         <div hidden id="holder"><div class="cb" id="detail"><p class="note" id="dNote"></p><div id="form"></div></div></div>
         <p class="ro" id="readOnly" hidden>This annotation is read-only. You can play and review it, but not edit it.</p>
       </div>`;
+    const [kBack, , kFwd] = CL.STEP_KEYS;
     bar.innerHTML = `
+      <span class="markgrp">
+      <button class="stepb" id="skBack" aria-label="Back 2 seconds" title="Back 2 seconds (${kBack})" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.2v9.6L1.5 8zM14.5 3.2v9.6L8.5 8z"/></svg></button>
       <span class="addgrp">
         <button class="btn primary" id="aAdd" title="Start a segment at the playhead; press again to end it">${I.add}<span>Mark segment</span></button><button class="btn primary" id="aMode" aria-haspopup="menu" aria-expanded="false" title="Choose: mark while playing, or draw on the waveform" aria-label="Choose how to add segments">${I.chev}</button>
         <div class="addtip" id="addTip" role="alert" hidden></div>
@@ -232,6 +243,8 @@
           <button role="menuitemradio" data-mode="mark" aria-checked="true"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg><b>Mark while playing</b><small>Press Mark segment where the speech starts, then Mark end where it ends.</small></button>
           <button role="menuitemradio" data-mode="draw" aria-checked="false"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg><b>Draw on the waveform</b><small>Press Draw segment, then drag across an empty part of the waveform.</small></button>
         </div>
+      </span>
+      <button class="stepb" id="skFwd" aria-label="Forward 2 seconds" title="Forward 2 seconds (${kFwd})" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.2v9.6L7.5 8zM8.5 3.2v9.6L14.5 8z"/></svg></button>
       </span>
       <button class="icon" id="aCancel" title="Cancel (Esc)" aria-label="Cancel adding a segment" hidden>${I.x}</button>
       <span class="sep" aria-hidden="true"></span>
@@ -369,6 +382,65 @@
       await store.apply(r.plan, { select: "created" });
     });
     CL.on($("aCancel"), "click", stopMarking);
+    // « / »: step 2 s back / forward (most useful while marking a segment's start and end).
+    const steps = [$("skBack"), $("skFwd")];
+    CL.on($("skBack"), "click", () => player.seekBy(-2));
+    CL.on($("skFwd"), "click", () => player.seekBy(2));
+    const stepsOn = (on) => steps.forEach((b) => (b.disabled = !on));
+    CL.on(player.v, "loadedmetadata", () => stepsOn(true));
+    CL.on(player.v, "emptied", () => stepsOn(false));
+    stepsOn(player.v.readyState >= 1);
+
+    // ---- Set default: the open segment's dialect, micro-dialect and code-switching answers become
+    // the answers every new segment starts with (per project, kept in this browser) ----
+    const PROJECT = (location.pathname.match(/\/projects\/(\d+)/) || [])[1] || "";
+    let defaults = null; // { fieldName: value } in form order, or null
+    const useDefaults = (d) => {
+      defaults = d && Object.keys(d).length ? d : null;
+      if (store) store.defaults = defaults;
+      api.render();
+    };
+    const saveDefaults = (d) =>
+      chrome.storage.local.get({ clDefaults: {} }, (o) => {
+        const all = o.clDefaults || {};
+        if (d) all[PROJECT] = d;
+        else delete all[PROJECT];
+        chrome.storage.local.set({ clDefaults: all });
+      });
+    chrome.storage.local.get({ clDefaults: {} }, (o) => useDefaults((o.clDefaults || {})[PROJECT] || null));
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area === "local" && ch.clDefaults) useDefaults(((ch.clDefaults.newValue || {})[PROJECT]) || null); // set in another tab
+    });
+    const defItems = () => (form ? CFG.defaultFields(form.segment) : []);
+    const shown = (v) => [].concat(v).filter((x) => x != null && String(x).trim() !== "");
+    // The open segment's answers to those questions (only the ones showing, and answered).
+    const defaultsFrom = (g) => {
+      const v = values(g);
+      const d = {};
+      for (const it of defItems()) if (CFG.isVisible(it, v) && shown(v[it.name]).length) d[it.name] = v[it.name];
+      return d;
+    };
+    const describe = (d) =>
+      Object.entries(d || {})
+        .map(([n, v]) => {
+          const it = defItems().find((x) => x.name === n);
+          const label = it ? CFG.labelFor(form.segment, it).replace(/[?:]\s*$/, "") : n;
+          return `${label}: ${shown(v).join(", ")}`;
+        })
+        .join("; ");
+    CL.on($("setDef"), "click", () => {
+      const g = sel();
+      const d = g && defaultsFrom(g);
+      if (!d || !Object.keys(d).length) return;
+      saveDefaults(d);
+      useDefaults(d);
+      flash(`Default set. New segments start with ${describe(d)}.`);
+    });
+    CL.on($("defClear"), "click", () => {
+      saveDefaults(null);
+      useDefaults(null);
+      flash("Default cleared. New segments start with no answers.");
+    });
     // While marking, "Mark end" is enabled only once the playhead is past the start.
     function paintMarkEnd() {
       const t = player.v.currentTime || 0;
@@ -633,8 +705,8 @@
       if (t <= g.start || t >= g.end) return flash("Move the playhead inside this segment first.", true);
       const plan = S.split(base(), g.id, t, splitGapMs() / 1000);
       if (!plan) return flash("Too close to the segment's edge to split.", true);
-      await store.apply(plan, { select: g.id }); // the new segment starts with no answers
-      flash("Split. The new segment starts with no answers.");
+      await store.apply(plan, { select: g.id }); // the new segment starts with no answers, or the defaults
+      flash(defaults ? "Split. The new segment starts with your default answers." : "Split. The new segment starts with no answers.");
     });
     CL.on($("aMerge"), "click", async () => {
       const g = sel();
@@ -805,6 +877,7 @@
       },
       setStore(s) {
         store = s;
+        if (s) s.defaults = defaults;
         marking = null;
         timeline.marking = null;
         setNote("");
@@ -841,6 +914,20 @@
         const list = $("cards");
         const miss = segs.map((x) => missingFor(x));
         $("segSum").textContent = form && segs.length ? `${miss.filter((m) => !m.length).length} of ${segs.length} complete` : "";
+        // Set default: only with these questions in the form; enabled when the open segment has answers.
+        const defOk = defItems().length > 0;
+        $("setDef").hidden = !defOk;
+        const dg = g && defOk ? defaultsFrom(g) : null;
+        $("setDef").disabled = !canEdit || !dg || !Object.keys(dg).length;
+        $("setDef").title = !g
+          ? "Open a segment first: its dialect, micro-dialect and code-switching answers become the answers every new segment starts with."
+          : "New segments start with this segment's dialect, micro-dialect and code-switching answers (this project, this browser).";
+        $("defLine").hidden = !defOk || !defaults;
+        if (defaults) {
+          const b = document.createElement("b");
+          b.textContent = describe(defaults);
+          $("defTxt").replaceChildren("New segments start with ", b, ".");
+        }
         const live = new Set();
         segs.forEach((x, i) => {
           const c = card(x.id);

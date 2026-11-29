@@ -177,9 +177,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         <footer class="transport">
           <p class="streamnote" id="streamNote" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>The video is still downloading, so playback may pause to buffer. It plays smoothly once the download finishes.</p>
           <span class="pgroup">
-          <button class="stepb" id="skBack" aria-label="Back 2 seconds" title="Back 2 seconds" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 3.2v9.6L1.5 8zM14.5 3.2v9.6L8.5 8z"/></svg></button>
-          <button class="play" id="play" aria-label="Play" disabled>${ICON_PLAY}</button>
-          <button class="stepb" id="skFwd" aria-label="Forward 2 seconds" title="Forward 2 seconds" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.2v9.6L7.5 8zM8.5 3.2v9.6L14.5 8z"/></svg></button>
+          <button class="play" id="play" aria-label="Play" title="Play / pause (Space, or ${CL.STEP_KEYS[1]} while typing)" disabled>${ICON_PLAY}</button>
           </span>
           <span class="clock"><b id="cur">0:00.0</b> / <span id="dur">–</span></span>
           <div class="segbar" id="segbar" role="toolbar" aria-label="Segment tools"></div>
@@ -444,11 +442,8 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         CL.on(v, "timeupdate", tick);
         CL.on(v, "seeked", tick);
         CL.on(v, "durationchange", () => ($("dur").textContent = U.fmtClock(v.duration)));
-        const nudges = [$("skBack"), $("skFwd")];
-        CL.on($("skBack"), "click", () => player.seekBy(-2));
-        CL.on($("skFwd"), "click", () => player.seekBy(2));
-        CL.on(v, "loadedmetadata", () => ((play.disabled = false), nudges.forEach((b) => (b.disabled = false)), v.setAttribute("data-ready", "")));
-        CL.on(v, "emptied", () => ((play.disabled = true), nudges.forEach((b) => (b.disabled = true)), v.removeAttribute("data-ready"), paint(), tick()));
+        CL.on(v, "loadedmetadata", () => ((play.disabled = false), v.setAttribute("data-ready", "")));
+        CL.on(v, "emptied", () => ((play.disabled = true), v.removeAttribute("data-ready"), paint(), tick()));
         CL.on(v, "waiting", () => api.setStageMessage("Buffering…"));
         CL.on(v, "playing", () => api.setStageMessage(""));
         CL.on(v, "canplay", () => api.setStageMessage(""));

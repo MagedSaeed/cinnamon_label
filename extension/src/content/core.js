@@ -155,6 +155,10 @@
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   CL.MOVE_KEY = MAC ? "⌘" : "Ctrl";
   CL.moveKey = (e) => !!(e && (MAC ? e.metaKey : e.ctrlKey));
+  // Playback while typing: Ctrl + Shift + A / S / D (⌘ on a Mac) = back 2 s / play-pause / forward 2 s.
+  // Matched by key position (e.code), so they work with any keyboard layout, Arabic included.
+  CL.STEP_KEYS = MAC ? ["⌘⇧A", "⌘⇧S", "⌘⇧D"] : ["Ctrl+Shift+A", "Ctrl+Shift+S", "Ctrl+Shift+D"];
+  CL.playKey = (e) => (e && e.shiftKey && !e.altKey && (MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) ? { KeyA: "back", KeyS: "toggle", KeyD: "fwd" }[e.code] || null : null);
   CL.isTypingTarget = (t) => {
     if (!t || !t.tagName) return false;
     if (t.isContentEditable) return true;

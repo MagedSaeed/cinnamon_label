@@ -114,6 +114,10 @@
         }
       );
       if (!res) return null;
+      // New segments start with the default answers ("Set default"), in the saved order (the
+      // dialect first: the micro-dialect question only applies once it is set).
+      const d = this.defaults;
+      if (d) for (const id of res.created) for (const [name, value] of Object.entries(d)) this.setField(id, name, value);
       if (select === "created" && res.created[0]) this.select(res.created[0]);
       else if (select) this.select(select);
       return res.created;

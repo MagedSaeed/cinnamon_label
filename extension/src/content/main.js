@@ -479,6 +479,16 @@
   function onKeyDown(e) {
     if (stopped || !ui) return;
     const t = target(e);
+    const pk = ui.visible && task ? CL.playKey(e) : null;
+    if (pk && (inOverlay(e) || !CL.isTypingTarget(t))) {
+      // works while typing in our fields too
+      if (pk === "toggle") {
+        if (!e.repeat) player.toggle();
+      } else player.seekBy(pk === "back" ? -2 : 2);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (inOverlay(e) && CL.isTypingTarget(t)) {
       const h = CL.fieldKeys.get(t);
       if (h) h(e);
