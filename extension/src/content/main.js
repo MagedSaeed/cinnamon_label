@@ -449,6 +449,7 @@
 
   function setMode(mode) {
     if (panel) panel.closeDialogs(); // a modal left open over a hidden editor would block the page
+    if (ui) ui.closeTips();
     CL.setMode(mode);
     if (mode === "native") {
       player && player.v.pause();
@@ -509,17 +510,24 @@
     if (!ui.visible || !task) return;
     if (CL.isTypingTarget(t)) return; // typing in Label Studio's own fields (side panels)
     const onOurs = inOverlay(e) || t === document.body || t === document.documentElement;
+    // "?" opens the tips (not while typing; that case returned above).
+    if (e.key === "?" && !e.ctrlKey && !e.altKey && !e.metaKey && onOurs) {
+      ui.openTips();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
       let handled = true;
-      if (panel.dialogOpen && e.code !== "Escape") handled = false; // Space / arrows act on the dialog's buttons
+      if ((panel.dialogOpen || ui.tipsOpen) && e.code !== "Escape") handled = false; // Space / arrows act on the dialog's buttons
       else if (e.code === "Space") {
         if (!e.repeat) player.toggle();
         swallowSpaceUp = true;
       } else if (e.code === "ArrowLeft") player.seekBy(-5);
       else if (e.code === "ArrowRight") player.seekBy(5);
       else if (e.code === "Escape") {
-        // Esc: cancel "Add segment" if it's running, otherwise unselect the segment.
-        handled = panel.cancelMarking();
+        // Esc: close the tips, cancel "Add segment" if it's running, otherwise unselect the segment.
+        handled = ui.closeTips() || panel.cancelMarking();
         if (!handled && task && task.store && task.store.selected) {
           task.store.select(null);
           handled = true;

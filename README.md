@@ -41,6 +41,8 @@ It only changes the page's interface. It edits the annotation inside Label Studi
 
 ## Keyboard
 
+The **?** button in the editor's header (or the **?** key) shows these shortcuts and a few tips.
+
 | Key | Action |
 | --- | --- |
 | Space | Play / pause |

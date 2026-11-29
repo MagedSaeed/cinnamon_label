@@ -115,6 +115,23 @@ video:not([data-ready]){visibility:hidden}
 .speed select{font:inherit; border:1px solid var(--line); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink)}
 .speed input{width:56px; font:inherit; border:1px solid var(--cinnamon); border-radius:6px; padding:3px 6px; background:var(--panel); color:var(--ink); outline:none; box-shadow:0 0 0 3px var(--cinnamon-soft)}
 @media (prefers-reduced-motion:reduce){ .net .meter b{transition:none} }
+/* Tips and shortcuts */
+.bar .tipsbtn{width:28px; height:28px; padding:0; display:grid; place-items:center; border-radius:50%; font-weight:700; flex:none}
+.tips{width:min(620px, calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
+  box-shadow:0 12px 40px rgba(29,33,41,.22); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+.tips::backdrop{background:rgba(29,33,41,.28)}
+.tips .tin{padding:18px 22px 20px}
+.tips .thd{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+.tips h3{flex:1; margin:0; font-size:16px; font-weight:650}
+.tips h4{margin:14px 0 6px; font-size:13px; font-weight:650; color:var(--cinnamon)}
+.tips .x{width:28px; height:28px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:18px; line-height:1}
+.tips .x:hover{background:var(--surface); color:var(--ink)}
+.tips dl{display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; margin:0; font-size:13px}
+.tips dt{white-space:nowrap}
+.tips dd{margin:0; color:var(--muted)}
+.tips kbd{display:inline-block; padding:0 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; line-height:1.6}
+.tips ul{margin:0; padding-left:18px; font-size:13px; color:var(--muted)}
+.tips li{margin:3px 0}
 
 /* ---- smaller editors ---- */
 /* The segment toolbar gets a row of its own under play / speed / zoom, so it never mixes with them
@@ -188,6 +205,7 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
           <span class="sync" id="sync" aria-live="polite"></span>
           <div class="net" id="net"><span class="txt" id="netTxt"></span><span class="meter"><b id="netBar"></b></span></div>
           <span class="ahead" id="ahead" hidden></span>
+          <button class="ghost tipsbtn" id="tipsBtn" title="Tips and keyboard shortcuts (?)" aria-label="Tips and keyboard shortcuts" aria-haspopup="dialog">?</button>
           <button class="ghost" id="native" title="Show Label Studio's own editor. Your work is kept.">Switch to native UI</button>
         </header>
         <div class="body">
@@ -320,6 +338,43 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
     window.addEventListener("resize", place);
     const placeTimer = setInterval(place, 500); // Label Studio panels can resize without a window resize
 
+    // ---- Tips and shortcuts (the ? button in the header, or the ? key) ----
+    const [kA, kS, kD] = CL.STEP_KEYS;
+    const kb = (t) => `<kbd>${t}</kbd>`;
+    const tips = document.createElement("dialog");
+    tips.className = "tips";
+    tips.setAttribute("aria-labelledby", "tipsTitle");
+    tips.innerHTML = `<div class="tin">
+      <div class="thd"><h3 id="tipsTitle">Tips and shortcuts</h3><button class="x" id="tipsX" aria-label="Close" title="Close (Esc)">×</button></div>
+      <h4>Playback</h4>
+      <dl>
+        <dt>${kb("Space")}</dt><dd>Play / pause (when you're not typing)</dd>
+        <dt>${kb("←")} ${kb("→")}</dt><dd>Back / forward 5 seconds</dd>
+        <dt>${kb(kS)}</dt><dd>Play / pause, also while typing the transcript</dd>
+        <dt>${kb(kA)} ${kb(kD)}</dt><dd>Back / forward 2 seconds, also while typing (the « » buttons do the same)</dd>
+      </dl>
+      <h4>Segments</h4>
+      <dl>
+        <dt>Drag on the waveform</dt><dd>Draw a new segment on an empty part</dd>
+        <dt>Drag an edge</dt><dd>Move a start or end; it snaps to the playhead and neighbours (hold ${kb("Shift")} for no snapping)</dd>
+        <dt>${kb(CL.MOVE_KEY)} + drag</dt><dd>Move a whole segment, keeping its length</dd>
+        <dt>${kb("Shift")} + − / +</dt><dd>Nudge a start or end by a bigger step</dd>
+        <dt>${kb("Esc")}</dt><dd>Cancel Mark / Draw segment, or unselect the segment</dd>
+      </dl>
+      <h4>Good to know</h4>
+      <ul>
+        <li>Click a card's small waveform to jump to that point in the segment.</li>
+        <li><b>Next segment</b> (after the last question) opens the next segment and plays it.</li>
+        <li><b>Loop</b> repeats the open segment until you pause; the card's ▶ follows it too.</li>
+        <li><b>Set default answers</b> fills new, empty segments with your usual dialect, micro-dialect and code-switching.</li>
+        <li>Edits go straight into Label Studio. Submitting is always your own click on Label Studio's Submit.</li>
+      </ul>
+    </div>`;
+    $("tipsBtn").closest(".app").append(tips); // inside .app: its colours apply
+    $("tipsBtn").addEventListener("click", () => tips.showModal());
+    tips.querySelector("#tipsX").addEventListener("click", () => tips.close());
+    tips.addEventListener("click", (e) => e.target === tips && tips.close()); // backdrop
+
     const api = {
       host,
       video: $("video"),
@@ -365,6 +420,18 @@ button:focus-visible{outline:2px solid #8a4b2a; outline-offset:2px}
         paintPill();
         pillHost.style.display = on ? "block" : "none";
         place();
+      },
+      get tipsOpen() {
+        return tips.open;
+      },
+      // Returns true if the tips were open (and are now closed).
+      closeTips() {
+        if (!tips.open) return false;
+        tips.close();
+        return true;
+      },
+      openTips() {
+        if (!tips.open) tips.showModal();
       },
       onNative(fn) {
         CL.on($("native"), "click", fn);
